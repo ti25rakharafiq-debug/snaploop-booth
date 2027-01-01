@@ -116,14 +116,21 @@ export function startLiveClipBuffer(videoEl, opts = {}) {
     maxFrames: Math.round(clamp(opts.maxFrames, 6, 24, 20)),
     maxSize: clamp(opts.maxSize, 160, 480, 480),
     quality: clamp(opts.quality, 0.4, 0.9, 0.72),
-    ratio: parseRatio(opts.aspectRatio),
-    mirror: Boolean(opts.mirror),
+    /* app.js mengirim opsi kosong: ikuti rasio & mirror preview dari camera.js */
+    ratio: parseRatio(opts.aspectRatio || videoEl.dataset?.aspect),
+    mirror: typeof opts.mirror === 'boolean' ? opts.mirror : videoEl.dataset?.mirror === 'true',
+    startedAt: Date.now(),
     timer: 0,
     onLeave: () => stopLiveClipBuffer()
   };
 
   buffer = session;
-  session.timer = window.setInterval(() => grabFrame(session), 1000 / session.fps);
+  grabFrame(session);
+  session.timer = window.setInterval(() => {
+    // Batas 90 detik agar timer tidak bocor bila stop tidak pernah dipanggil.
+    if (Date.now() - session.startedAt > 90000) window.clearInterval(session.timer);
+    else grabFrame(session);
+  }, 1000 / session.fps);
   window.addEventListener('pagehide', session.onLeave);
   return true;
 }
@@ -133,6 +140,9 @@ export function stopLiveClipBuffer() {
   const session = buffer;
   buffer = null;
   window.clearInterval(session.timer);
+  try {
+    if (!session.frames.length) grabFrame(session);
+  } catch (e) { /* video sudah tidak bisa dibaca */ }
   window.removeEventListener('pagehide', session.onLeave);
   const frames = session.frames.slice();
   session.frames.length = 0;
@@ -165,7 +175,9 @@ function loadImage(src) {
     const isBlob = src instanceof Blob;
     const url = isBlob ? URL.createObjectURL(src) : src;
     const img = new Image();
+    let timer = 0;
     const done = (result) => {
+      window.clearTimeout(timer);
       img.onload = null;
       img.onerror = null;
       if (isBlob) URL.revokeObjectURL(url);
@@ -174,8 +186,79 @@ function loadImage(src) {
     if (!isBlob && !url.startsWith('data:') && !url.startsWith('blob:')) img.crossOrigin = 'anonymous';
     img.onload = () => done(img);
     img.onerror = () => done(null);
+    timer = window.setTimeout(() => done(null), 8000);
     img.src = url;
   });
+}
+
+const isVideoBlob = (v) => typeof Blob !== 'undefined' && v instanceof Blob && !v.type.startsWith('image/');
+
+function waitEvent(el, name, ms) {
+  return new Promise((resolve) => {
+    let timer = 0;
+    const done = (ok) => {
+      window.clearTimeout(timer);
+      el.removeEventListener(name, onOk);
+      el.removeEventListener('error', onError);
+      resolve(ok);
+    };
+    const onOk = () => done(true);
+    const onError = () => done(false);
+    timer = window.setTimeout(() => done(false), ms);
+    el.addEventListener(name, onOk);
+    el.addEventListener('error', onError);
+  });
+}
+
+// Klip video Blob -> maksimal 12 frame canvas. Semua penantian ber-timeout.
+async function loadVideoFrames(blob) {
+  const frames = [];
+  let video = null;
+  let url = '';
+  try {
+    video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    url = URL.createObjectURL(blob);
+    const loaded = waitEvent(video, 'loadeddata', 6000);
+    video.src = url;
+    video.load();
+    if (!(await loaded)) return frames;
+
+    const seek = async (time) => {
+      const seeked = waitEvent(video, 'seeked', 1500);
+      video.currentTime = time;
+      return seeked;
+    };
+    // WebM hasil MediaRecorder sering berdurasi Infinity sampai di-seek ke ujung.
+    if (!Number.isFinite(video.duration)) await seek(1e7);
+    const duration = Number.isFinite(video.duration) ? Math.min(video.duration, 5) : 0;
+    const count = duration ? 12 : 1;
+    const deadline = Date.now() + 8000;
+
+    for (let i = 0; i < count && Date.now() < deadline; i += 1) {
+      const time = (duration * i) / count;
+      if (Math.abs(video.currentTime - time) > 0.01 && !(await seek(time))) break;
+      const { w, h } = sourceSize(video);
+      if (!w || !h) break;
+      const scale = Math.min(1, 640 / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width = even(w * scale);
+      canvas.height = even(h * scale);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      frames.push(canvas);
+    }
+  } catch (e) {
+    console.warn('[live-video] klip gagal dibaca', e);
+  } finally {
+    if (video) {
+      video.removeAttribute('src');
+      video.load?.();
+    }
+    if (url) URL.revokeObjectURL(url);
+  }
+  return frames;
 }
 
 async function normalizeItem(item) {
@@ -184,11 +267,16 @@ async function normalizeItem(item) {
   if (Array.isArray(item)) {
     clip = item;
     still = item[item.length - 1];
+  } else if (isVideoBlob(item)) {
+    clip = item;
+    still = null;
   } else if (item && typeof item === 'object' && !sourceSize(item).w && !(item instanceof Blob)) {
-    clip = item.clip || item.frames || item.liveFrames || item.meta?.clip || item.meta?.liveFrames || [];
-    still = item.dataUrl || item.photo || item.src || item.image || clip[clip.length - 1];
+    clip = item.clip || item.video || item.blob || item.frames || item.liveFrames || item.meta?.clip || item.meta?.liveFrames || [];
+    still = item.dataUrl || item.photo || item.src || item.image || (Array.isArray(clip) ? clip[clip.length - 1] : null);
   }
-  const frames = (await Promise.all(Array.from(clip || []).slice(-24).map(loadImage))).filter(Boolean);
+  const frames = isVideoBlob(clip)
+    ? await loadVideoFrames(clip)
+    : (await Promise.all(Array.from(clip || []).slice(-24).map(loadImage))).filter(Boolean);
   const photo = await loadImage(still);
   if (!photo && !frames.length) return null;
   return { photo: photo || frames[frames.length - 1], frames };
@@ -399,7 +487,7 @@ function recordOnce(canvas, paint, mimeType, opts) {
       document.removeEventListener('visibilitychange', onHidden);
       signal?.removeEventListener('abort', onAbort);
       stream?.getTracks().forEach((track) => track.stop());
-      const actual = recorder?.mimeType || chunks[0]?.type || mimeType;
+      const actual = String(recorder?.mimeType || chunks[0]?.type || mimeType || 'video/webm').split(';')[0];
       if (recorder) {
         recorder.ondataavailable = null;
         recorder.onerror = null;
@@ -489,7 +577,12 @@ export async function exportLiveStripVideo(photosOrClips, frameSpec, filterSpec,
   let renderers = [];
   try {
     const raw = Array.isArray(photosOrClips) ? photosOrClips : [photosOrClips];
-    const items = await Promise.all(raw.map(normalizeItem));
+    // Berurutan: HP Android membatasi jumlah decoder video serentak.
+    const items = [];
+    for (const entry of raw) {
+      if (opts.signal?.aborted) return failResult('ABORTED');
+      items.push(await normalizeItem(entry).catch(() => null));
+    }
     const filled = items.filter(Boolean);
     if (!filled.length) return failResult('NO_MEDIA');
 
@@ -552,7 +645,8 @@ export async function exportLiveStripVideo(photosOrClips, frameSpec, filterSpec,
       });
       if (result.ok) {
         const ext = result.mimeType.toLowerCase().includes('mp4') ? 'mp4' : 'webm';
-        const output = { ok: true, blob: result.blob, mimeType: result.mimeType, ext, durationMs };
+        // Nilai balik adalah Blob, sekaligus tetap punya .ok/.blob/.ext untuk pemanggil lama.
+        const output = Object.assign(result.blob, { ok: true, blob: result.blob, mimeType: result.mimeType, ext, durationMs });
         try {
           events?.emit?.('export:done', { type: 'video', ext, mimeType: result.mimeType });
         } catch (e) {

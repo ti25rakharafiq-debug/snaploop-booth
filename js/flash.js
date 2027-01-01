@@ -12,17 +12,18 @@ export function getFlashOverlayElement() {
 
 function finish(job) {
   job.timers.forEach(clearTimeout);
-  const { el, previousStyle, previousHidden } = job;
+  const { el, previousStyle, previousHidden, previousHasHiddenClass } = job;
   if (previousStyle === null) el.removeAttribute("style");
   else el.setAttribute("style", previousStyle);
   el.hidden = previousHidden;
+  if (previousHasHiddenClass) el.classList.add("hidden");
   job.resolve();
   if (active === job) active = null;
 }
 
 export function triggerScreenFlash(colorHex, durationMs = 350) {
   const el = getFlashOverlayElement();
-  if (!el || !colorHex || colorHex === "none") return Promise.resolve();
+  if (!el || !colorHex || colorHex === "none" || colorHex === "off") return Promise.resolve();
   if (active) finish(active);
 
   const duration = Math.min(3000, Math.max(120, Number(durationMs) || 350));
@@ -32,10 +33,12 @@ export function triggerScreenFlash(colorHex, durationMs = 350) {
       resolve,
       timers: [],
       previousStyle: el.getAttribute("style"),
-      previousHidden: el.hidden
+      previousHidden: el.hidden,
+      previousHasHiddenClass: el.classList.contains("hidden")
     };
     active = job;
     el.hidden = false;
+    el.classList.remove("hidden");
     Object.assign(el.style, {
       display: "block",
       visibility: "visible",

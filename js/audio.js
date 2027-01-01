@@ -36,7 +36,18 @@ export function initAudio() {
     /* unlock senyap gagal tidak fatal */
   }
   if (ac.state === "running") return Promise.resolve(true);
-  return ac.resume().then(() => ac.state === "running").catch(() => false);
+  /* resume() bisa menggantung tanpa gesture: batasi agar pemanggil tidak ikut macet */
+  return Promise.race([resume(ac), new Promise((r) => setTimeout(r, 800))])
+    .then(() => ac.state === "running");
+}
+
+/* Selalu mengembalikan Promise yang tidak pernah reject. */
+function resume(ac) {
+  try {
+    return Promise.resolve(ac.resume()).catch(() => {});
+  } catch (err) {
+    return Promise.resolve();
+  }
 }
 
 function withAudio(schedule) {
@@ -51,7 +62,13 @@ function withAudio(schedule) {
     }
   };
   if (ac.state === "running") run();
-  else ac.resume().then(run).catch(() => {});
+  else {
+    const asked = Date.now();
+    /* suara yang sudah basi dibuang agar tidak berbunyi menumpuk belakangan */
+    resume(ac).then(() => {
+      if (ac.state === "running" && Date.now() - asked < 600) run();
+    });
+  }
 }
 
 function tone(ac, { freq, endFreq, start, duration, type = "sine", peak = 0.2 }) {

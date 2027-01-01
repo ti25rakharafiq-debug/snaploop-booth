@@ -40,6 +40,8 @@ function errorCode(err) {
   return "UNSUPPORTED";
 }
 
+const pickAspect = (opts) => opts?.aspectId || opts?.aspectRatio;
+
 function parseRatio(id) {
   const [w, h] = (ASPECT_IDS.includes(id) ? id : aspectId).split(":").map(Number);
   return { w, h, value: w / h };
@@ -58,7 +60,7 @@ function releaseStream() {
 }
 
 function buildAttempts(options, wanted) {
-  const ratio = parseRatio(options.aspectId);
+  const ratio = parseRatio(pickAspect(options));
   /* Ukuran ideal dinyatakan dalam orientasi sensor (landscape); crop akhir mengikuti rasio target. */
   const long = ratio.value === 1 ? 4 / 3 : Math.max(ratio.value, 1 / ratio.value);
   const size = {
@@ -74,7 +76,8 @@ function buildAttempts(options, wanted) {
   }
   list.push({ ...source, ...size, aspectRatio: { ideal: long } });
   list.push(source);
-  list.push(true);
+  /* dengan deviceId, jangan jatuh ke `true`: fallback facingMode diurus startCamera() */
+  if (!options.deviceId) list.push(true);
   return list.map((constraint) => ({ video: constraint, audio: false }));
 }
 
@@ -138,12 +141,15 @@ function applyMirrorStyle() {
   const on = mirrorPref[facing];
   video.style.transform = on ? "scaleX(-1)" : "";
   video.dataset.mirror = String(on);
+  video.classList.toggle("is-mirrored", on);
 }
 
 function handleResume() {
   if (!stream || !video || document.visibilityState !== "visible") return;
+  const booth = document.getElementById("screen-booth");
+  if (!booth || booth.hidden || booth.classList.contains("hidden")) return;
   const track = getActiveTrack();
-  if (!track || track.readyState === "ended") startCamera(video, lastOptions);
+  if (!track || track.readyState === "ended") startCamera(video, lastOptions).catch(() => {});
   else safePlay(video);
 }
 
@@ -181,7 +187,8 @@ export async function startCamera(videoEl, options = {}) {
   releaseStream();
   video = videoEl;
   const wanted = options.facingMode === "environment" || options.facingMode === "user" ? options.facingMode : facing;
-  if (ASPECT_IDS.includes(options.aspectId)) aspectId = options.aspectId;
+  if (ASPECT_IDS.includes(pickAspect(options))) aspectId = pickAspect(options);
+  videoEl.dataset.aspect = aspectId;
   lastOptions = { ...options, facingMode: wanted, exactFacing: false };
 
   videoEl.setAttribute("playsinline", "true");
@@ -190,7 +197,18 @@ export async function startCamera(videoEl, options = {}) {
   videoEl.muted = true;
 
   try {
-    const next = await openStream(buildAttempts(options, wanted), id);
+    let used = options;
+    let next;
+    try {
+      next = await openStream(buildAttempts(used, wanted), id);
+    } catch (err) {
+      const code = errorCode(err);
+      if (!used.deviceId || (code !== "NOT_FOUND" && code !== "OVERCONSTRAINED") || id !== requestId) throw err;
+      /* kamera lama dicabut atau ID berubah: coba sekali lagi tanpa deviceId */
+      used = { ...options, deviceId: undefined, exactFacing: false };
+      lastOptions.deviceId = undefined;
+      next = await openStream(buildAttempts(used, wanted), id);
+    }
     if (id !== requestId) {
       if (next) next.getTracks().forEach((t) => t.stop());
       return { ok: false, code: "ABORTED", message: "Permintaan kamera digantikan." };
@@ -200,8 +218,9 @@ export async function startCamera(videoEl, options = {}) {
     const settings = track.getSettings ? track.getSettings() : {};
     const label = (track.label || "").toLowerCase();
     if (settings.facingMode === "user" || settings.facingMode === "environment") facing = settings.facingMode;
-    else if (/back|rear|environment|belakang/.test(label)) facing = "environment";
-    else if (options.deviceId) facing = "user";
+    else if (/front|depan/.test(label)) facing = "user";
+    else if (/back|rear|env|belakang|camera2\s*0|main/i.test(label)) facing = "environment";
+    else if (used.deviceId) facing = "user";
     else facing = wanted;
     lastOptions.facingMode = facing;
     if (typeof options.mirror === "boolean") mirrorPref[facing] = options.mirror;
@@ -283,7 +302,7 @@ export function setAspectRatio(ratioId) {
 export function captureVideoFrame(videoEl, options = {}) {
   const el = videoEl || video;
   if (!el || el.readyState < 2 || !el.videoWidth || !el.videoHeight) return null;
-  const ratio = parseRatio(options.aspectId);
+  const ratio = parseRatio(pickAspect(options));
   const vw = el.videoWidth;
   const vh = el.videoHeight;
   let sw = vw;
@@ -302,6 +321,7 @@ export function captureVideoFrame(videoEl, options = {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
+  ctx.save();
   const mirror = typeof options.mirror === "boolean" ? options.mirror : isMirrorActive();
   if (mirror) {
     ctx.translate(width, 0);
@@ -314,6 +334,7 @@ export function captureVideoFrame(videoEl, options = {}) {
   }
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(el, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, width, height);
+  ctx.restore();
   const dataUrl = canvas.toDataURL("image/jpeg", 0.94);
   canvas.width = 0;
   canvas.height = 0;
@@ -404,6 +425,7 @@ async function processFile(file) {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no-canvas");
     ctx.imageSmoothingQuality = "high";
     const keepAlpha = /png|webp|gif|svg/i.test(file.type);
     ctx.drawImage(image, 0, 0, width, height);
