@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 512 512" role="img" aria-label="SnapLoop Booth">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd6e8"/>
+      <stop offset="0.55" stop-color="#ff9ec7"/>
+      <stop offset="1" stop-color="#b9a7ff"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fd8ff"/>
+      <stop offset="1" stop-color="#7b6cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect x="146" y="142" width="92" height="52" rx="18" fill="#fff5fa"/>
+  <rect x="84" y="172" width="292" height="206" rx="48" fill="#ffffff"/>
+  <rect x="84" y="210" width="292" height="22" fill="#ffd1e4"/>
+  <circle cx="220" cy="282" r="78" fill="#4a3a6b"/>
+  <circle cx="220" cy="282" r="58" fill="url(#lens)"/>
+  <circle cx="198" cy="260" r="17" fill="#ffffff" opacity="0.85"/>
+  <circle cx="330" cy="204" r="13" fill="#ff5fa2"/>
+  <g transform="rotate(9 367 297)">
+    <rect x="324" y="192" width="86" height="210" rx="14" fill="#ffffff" stroke="#4a3a6b" stroke-width="8"/>
+    <rect x="337" y="206" width="60" height="50" rx="7" fill="#ffc2dc"/>
+    <rect x="337" y="264" width="60" height="50" rx="7" fill="#bfe8ff"/>
+    <rect x="337" y="322" width="60" height="50" rx="7" fill="#ffe6a7"/>
+    <circle cx="367" cy="387" r="6" fill="#ff5fa2"/>
+  </g>
+  <path d="M356 96c7 31 17 41 48 48-31 7-41 17-48 48-7-31-17-41-48-48 31-7 41-17 48-48Z" fill="#fff4b8"/>
+  <path d="M130 100c4 18 10 24 28 28-18 4-24 10-28 28-4-18-10-24-28-28 18-4 24-10 28-28Z" fill="#ffffff"/>
+  <path d="M152 394c3 13 8 18 21 21-13 3-18 8-21 21-3-13-8-18-21-21 13-3 18-8 21-21Z" fill="#ffffff"/>
+</svg>
