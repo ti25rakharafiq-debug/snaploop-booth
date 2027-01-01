@@ -277,5 +277,46 @@ input[type="range"]::-moz-range-thumb {
   .editor-side [id^="panel-"] { max-height: calc(100vh - 220px); }
 }
 
+/* ---------- Kelas v1.1 ---------- */
+.option-grid, .export-grid, [id^="panel-"] > .option-grid, [id^="panel-"] > .export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--sp-2);
+  width: 100%;
+}
+.option-grid:empty { display: none; }
+.option-grid > button { min-width: 0; }
+.export-grid > .btn { min-width: 0; padding-inline: var(--sp-2); font-size: var(--fs-xs); border-radius: var(--radius-md); }
+.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: var(--sp-2); width: 100%; }
+[id^="panel-"] > .chip-row { display: flex; flex-wrap: nowrap; justify-content: safe center; gap: var(--sp-2); width: 100%; overflow-x: auto; scrollbar-width: none; }
+.chip-row > * { flex: 0 0 auto; }
+.layer-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.drawer-header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; }
+.editor-panels { width: 100%; min-width: 0; }
+.tab-bar { width: 100%; }
+.canvas-wrap { position: relative; max-width: 100%; }
+.app-controls { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-2); }
+[id^="panel-"] { scroll-behavior: smooth; }
+#screen-editor > nav.tab-bar:has(> #tab-layout) { top: auto; bottom: calc(var(--safe-bottom) + var(--sp-2)); }
+
+@media (max-width: 400px) {
+  #screen-editor > nav.tab-bar:has(> #tab-layout) { gap: 2px; padding: var(--sp-1); }
+}
+
+@media (min-width: 1024px) {
+  #screen-editor:not(:has(> .editor-side)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: var(--sp-4);
+  }
+  #screen-editor:not(:has(> .editor-side)) > .top-bar { grid-column: 1 / -1; grid-row: 1; }
+  #screen-editor:not(:has(> .editor-side)) > .editor-stage { grid-column: 1; grid-row: 2 / span 2; }
+  #screen-editor:not(:has(> .editor-side)) > .tab-bar { grid-column: 2; grid-row: 2; top: var(--safe-top); bottom: auto; }
+  #screen-editor:not(:has(> .editor-side)) > .editor-panels { grid-column: 2; grid-row: 3; }
+  .editor-panels [id^="panel-"] { max-height: calc(100vh - 220px); }
+}
+
 @keyframes editor-slide-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes editor-slide-side { from { transform: translateX(100%); } to { transform: none; } }

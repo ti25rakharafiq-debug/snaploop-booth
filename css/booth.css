@@ -21,8 +21,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: safe center;
-  gap: var(--sp-4);
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  padding-top: calc(var(--safe-top) + var(--sp-3));
   text-align: center;
 }
 #screen-landing > * { max-width: 100%; }
@@ -35,12 +36,68 @@
   align-items: center;
   gap: var(--sp-2);
 }
+#screen-landing .landing-header {
+  width: 100%;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-1);
+}
+#screen-landing .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  white-space: nowrap;
+}
+#screen-landing .header-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-2); flex: 0 0 auto; }
 #screen-landing .hero {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-4);
+  justify-content: center;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 520px;
+  padding-block: var(--sp-2);
 }
+.hero-strip {
+  flex: 0 0 auto;
+  width: min(196px, 48vw);
+  height: auto;
+  filter: drop-shadow(0 12px 24px rgba(20, 12, 30, 0.18));
+  animation: booth-float 4s ease-in-out infinite;
+}
+.badge-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+.badge svg { width: 15px; height: 15px; }
 
 #btn-enter-booth {
   width: min(100%, 320px);
@@ -59,7 +116,7 @@
 .theme-pill { border-radius: var(--radius-full); font-size: var(--fs-sm); font-weight: 700; }
 
 /* Mock strip: dibuat CSS bila index.html tidak menyediakan .mock-strip */
-#screen-landing:not(:has(.mock-strip))::before {
+#screen-landing:not(:has(.mock-strip, .hero-strip))::before {
   content: "";
   order: -1;
   flex: 0 0 auto;
@@ -114,13 +171,6 @@
 #screen-booth > * { min-width: 0; max-width: 100%; }
 #screen-booth > :is(div, header, nav, section, main, footer) { flex: 1 0 100%; }
 #screen-booth :is(.booth-topbar, .booth-toolbar, .booth-controls, .booth-settings) {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--sp-2);
-}
-#screen-booth :is(div, header, nav, footer):has(> :is(button, select) ~ :is(button, select)):not(:has(> #camera-video)) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -361,7 +411,7 @@
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #screen-booth { --view-max-h: 72vh; }
-  #screen-landing:not(:has(.mock-strip))::before { display: none; }
+  #screen-landing:not(:has(.mock-strip, .hero-strip))::before { display: none; }
 }
 
 @keyframes booth-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -371,3 +421,70 @@
 @keyframes booth-count { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: scale(1); } }
 @keyframes booth-count-pop { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: scale(1); } }
 @keyframes booth-ring { from { opacity: 1; transform: scale(0.9); } to { opacity: 0; transform: scale(1.35); } }
+
+/* ---------- Bar dan kontrol booth (v1.1) ---------- */
+#screen-booth .top-bar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--sp-1); }
+#screen-booth .top-bar select { flex: 0 1 130px; min-width: 0; }
+#screen-booth .control-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--sp-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: var(--sp-1);
+}
+.control-strip > * { flex: 0 0 auto; }
+.control { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+.control select { min-height: 40px; padding: var(--sp-1) var(--sp-2); }
+.control-strip .toggle-btn { font-size: var(--fs-xs); white-space: nowrap; }
+#screen-booth .bottom-bar {
+  position: sticky;
+  bottom: calc(var(--safe-bottom) + var(--sp-2));
+  z-index: var(--z-sticky);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: var(--sp-2) 2px;
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.bottom-bar .icon-btn { width: 100%; max-width: var(--tap); min-width: 0; }
+.bottom-bar #btn-capture { width: 68px; height: 68px; margin: 4px; }
+#slot-strip-preview > .is-filled { border-color: var(--color-primary); }
+#screen-booth .camera-stage > #camera-status-toast {
+  position: absolute;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  z-index: var(--z-countdown);
+  padding: var(--sp-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+@supports not selector(:has(*)) {
+  .camera-stage { position: relative; width: min(100%, 420px); aspect-ratio: 3 / 4; margin-inline: auto; overflow: hidden; background: var(--color-stage); }
+}
+@media (orientation: portrait) and (max-width: 767px) {
+  #screen-booth { --view-max-h: 50vh; --view-max-h: 50dvh; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .hero-strip { width: min(140px, 40vw); }
+  #screen-landing .hero { gap: var(--sp-2); }
+  #screen-landing .badge-list { margin-top: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero-strip { width: 104px; }
+  #screen-booth { --view-max-h: 64vh; --view-max-h: 64dvh; }
+}

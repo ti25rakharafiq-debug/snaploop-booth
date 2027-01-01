@@ -52,6 +52,7 @@
   --fs-xl: clamp(1.75rem, 7vw, 3rem);
 
   --tap: 44px;
+  --shadow-focus: 0 0 0 3px var(--color-focus);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 140ms;
