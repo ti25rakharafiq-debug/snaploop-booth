@@ -1,6 +1,6 @@
 /* SnapLoop Booth - service worker. Naikkan CACHE_VERSION setiap rilis. */
 const CACHE_PREFIX = 'snaploop-booth-';
-const CACHE_VERSION = 'v1.2.0';
+const CACHE_VERSION = 'v1.3.0';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './css/themes.css',
   './css/booth.css',
   './css/editor.css',
+  './css/templates.css',
   './js/config.js',
   './js/events.js',
   './js/state.js',
@@ -32,6 +33,10 @@ const APP_SHELL = [
   './js/thermal.js',
   './js/share.js',
   './js/app.js',
+  './js/template-engine.js',
+  './js/presets-pack-a.js',
+  './js/presets-pack-b.js',
+  './js/templates.js',
   './icons/icon-192.svg',
   './icons/icon-512.svg'
 ];

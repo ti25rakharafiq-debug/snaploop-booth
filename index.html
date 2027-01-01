@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./css/themes.css">
   <link rel="stylesheet" href="./css/booth.css">
   <link rel="stylesheet" href="./css/editor.css">
+  <link rel="stylesheet" href="./css/templates.css">
   <style>.hidden{display:none !important}#print-stage{display:none}@media print{body>*:not(#print-stage){display:none !important}#print-stage{display:block !important}#print-stage img,#print-stage canvas{max-width:100%}}</style>
 </head>
 <body>
@@ -72,6 +73,7 @@
   <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5"/></symbol>
   <symbol id="i-bolt-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 3 13h5l-1 9 8-12h-5zM15 21l3-8 3 8M16 18h4"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2zM19 3v4M17 5h4M5 17v4M3 19h4"/></symbol>
 </svg>
 
 <main id="screen-landing" class="screen screen-landing">
@@ -256,6 +258,7 @@
     <div id="panel-layout" class="panel" role="tabpanel" aria-labelledby="tab-layout">
       <div id="layout-options" class="option-grid"></div>
     </div>
+    <div id="panel-template" class="panel hidden" role="tabpanel" aria-labelledby="tab-template"></div>
 
     <div id="panel-frame" class="panel hidden" role="tabpanel" aria-labelledby="tab-frame">
       <div id="frame-options" class="option-grid"></div>
@@ -341,6 +344,7 @@
 
   <nav class="tab-bar" role="tablist" aria-label="Alat edit" data-i18n-aria-label="editor.tools">
     <button type="button" id="tab-layout" class="tab active" role="tab" aria-selected="true" aria-controls="panel-layout" aria-label="Tata letak" data-i18n-aria-label="tab.layout"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span data-i18n="tab.layout">Layout</span></button>
+    <button type="button" id="tab-template" class="tab" role="tab" aria-selected="false" aria-controls="panel-template" aria-label="Template" data-i18n-aria-label="tab.template"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="tab.template">Template</span></button>
     <button type="button" id="tab-frame" class="tab" role="tab" aria-selected="false" aria-controls="panel-frame" aria-label="Bingkai" data-i18n-aria-label="tab.frame"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span data-i18n="tab.frame">Bingkai</span></button>
     <button type="button" id="tab-filter" class="tab" role="tab" aria-selected="false" aria-controls="panel-filter" aria-label="Filter" data-i18n-aria-label="tab.filter"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><span data-i18n="tab.filter">Filter</span></button>
     <button type="button" id="tab-sticker" class="tab" role="tab" aria-selected="false" aria-controls="panel-sticker" aria-label="Stiker" data-i18n-aria-label="tab.sticker"><svg class="icon" aria-hidden="true"><use href="#i-sticker"/></svg><span data-i18n="tab.sticker">Stiker</span></button>

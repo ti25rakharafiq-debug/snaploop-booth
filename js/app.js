@@ -12,6 +12,7 @@ import { getAllLayouts } from './layouts.js';
 import { getAllFrames, getFrameById, registerCustomFramePng } from './frames.js';
 import { STICKER_CATEGORIES, getStickersByCategory, getStickerDataUrl } from './stickers.js';
 import * as Editor from './editor.js';
+import * as Templates from './templates.js';
 import { isLiveVideoSupported, startLiveClipBuffer, stopLiveClipBuffer, exportLiveStripVideo } from './live-video.js';
 import { exportCanvasAsBlob, exportPrintPreset, downloadBlob, generateFilename } from './export.js';
 import { exportThermalPng } from './thermal.js';
@@ -237,6 +238,7 @@ async function setAspect(id) {
   if ($('select-aspect')) $('select-aspect').value = id;
   await setAspectRatio(id);
   persist({ aspect: id }); sync(); quickBar();
+  Templates.notifyTemplatesContext?.({ layoutId: app.layoutId, aspectRatio: app.aspect, frameId: app.frameId });
 }
 function setTimer(value) {
   app.timer = Math.min(LIMITS.maxTimerSec, Math.max(0, Math.round(Number(value) || 0)));
@@ -411,7 +413,7 @@ async function gallery(event) {
   event.target.value = ''; slots(); editor();
 }
 
-const tabs = ['layout', 'frame', 'filter', 'sticker', 'text', 'doodle', 'export'];
+const tabs = ['layout', 'template', 'frame', 'filter', 'sticker', 'text', 'doodle', 'export'];
 const pen = { mode: 'pen', color: '#ff4f9a', width: 8 };
 let eraser = false;
 const draw = () => {
@@ -427,7 +429,7 @@ function tab(name) {
   if (name === 'doodle') draw(); else setDoodleOff();
 }
 function setDoodleOff() { if (app.editorReady) Editor.setDoodleMode?.(false, {}); }
-const TITLES = { layout: 'Layout', frame: 'Bingkai', filter: 'Filter', sticker: 'Stiker', text: 'Teks', doodle: 'Coret', export: 'Ekspor' };
+const TITLES = { layout: 'Layout', template: 'Template', frame: 'Bingkai', filter: 'Filter', sticker: 'Stiker', text: 'Teks', doodle: 'Coret', export: 'Ekspor' };
 function showHub() {
   app.editorView = 'hub';
   if ($('screen-editor')) $('screen-editor').dataset.editorView = 'hub';
@@ -438,7 +440,7 @@ function openPanel(name) {
   app.editorView = 'panel';
   $('screen-editor').dataset.editorView = 'panel';
   tab(name);
-  const en = { frame: 'Frame', sticker: 'Sticker', text: 'Text', doodle: 'Draw', export: 'Export' };
+  const en = { template: 'Template', frame: 'Frame', sticker: 'Sticker', text: 'Text', doodle: 'Draw', export: 'Export' };
   if ($('editor-panel-title')) $('editor-panel-title').textContent = getLang() === 'en' ? en[name] || TITLES[name] : TITLES[name];
 }
 const extra = (panelId) => {
@@ -474,6 +476,7 @@ function setLayout(id) {
   // foto di slot berlebih TIDAK dihapus; state.js tetap menyimpannya
   if ([...app.stored].some((i) => i >= total())) toast(L(`Layout menampilkan ${total()} foto (foto lain tetap tersimpan)`, `Layout shows ${total()} photos (others are kept)`));
   sync(); slots(); markActive('layout-options', id); quickBar();
+  Templates.notifyTemplatesContext?.({ layoutId: app.layoutId, aspectRatio: app.aspect, frameId: app.frameId });
 }
 
 function frameCard(f) {
@@ -535,9 +538,26 @@ function stickerCategory(id) {
 }
 function refreshPanels() {
   markActive('layout-options', app.layoutId); markActive('frame-options', app.frameId); markActive('filter-options', app.filterId);
+  Templates.syncActiveTemplate?.();
 }
 
+const mountTemplates = () => {
+  const box = $('panel-template');
+  if (!box) return;
+  Templates.mountTemplatesPanel?.(box, {
+    getContext: () => ({ layoutId: app.layoutId, aspectRatio: app.aspect, frameId: app.frameId, filterId: app.filterId }),
+    onApplied: ({ frameId, filterId } = {}) => {
+      if (frameId) app.frameId = frameId;
+      if (filterId) app.filterId = filterId;
+      refreshPanels();
+      syncNow();
+    },
+    onClear: () => { refreshPanels(); syncNow(); }
+  });
+};
+
 function panels() {
+  mountTemplates();
   put('layout-options', 'panel-layout', list(getAllLayouts()).map((l) => pick(l.id, short(pair(l)[1]), () => setLayout(l.id), l.id === app.layoutId)));
 
   const tint = el('input', { type: 'color', value: getState()?.frameColor || '#ffffff', oninput: (e) => setState({ frameColor: e.target.value }) });
@@ -740,7 +760,7 @@ function wire() {
     else if (root.requestFullscreen) await root.requestFullscreen();
     else toast(L('Di iPhone: Bagikan lalu Tambah ke Layar Utama.', 'On iPhone: Share, then Add to Home Screen.'));
   });
-  click('btn-retake-all', () => { resetSession(); app.stored.clear(); app.clips = []; app.retake = null; sync(); slots(); });
+  click('btn-retake-all', () => { resetSession(); Templates.syncActiveTemplate?.(); app.stored.clear(); app.clips = []; app.retake = null; sync(); slots(); });
   click('btn-go-editor', editor);
   click('btn-back-landing', () => { app.burst = false; leaveBooth(); screen('landing'); });
   click('btn-back-booth', booth);
@@ -797,7 +817,7 @@ function wire() {
   click('btn-theme-cycle-landing', () => { const ids = list(THEME_LIST).map((t) => pair(t.value || t)[0]); theme(ids[(ids.indexOf(document.documentElement.dataset.theme) + 1) % ids.length]); });
   const language = async () => {
     await setLang(getLang() === 'id' ? 'en' : 'id'); persist({ lang: getLang() });
-    applyDomTranslations(document); playClickSound(); fillSelects(); quickBar(); thumbnails(); if (app.editorReady) panels();
+    applyDomTranslations(document); playClickSound(); Templates.setTemplatesLang?.(getLang()); fillSelects(); quickBar(); thumbnails(); if (app.editorReady) panels();
   };
   click('btn-lang-toggle', language); click('btn-lang-toggle-landing', language);
   window.addEventListener('pagehide', leaveBooth);

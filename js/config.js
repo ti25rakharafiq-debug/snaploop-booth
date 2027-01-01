@@ -4,7 +4,7 @@ const deepFreeze = (o) => {
 };
 
 export const APP_CONFIG = deepFreeze({
-  name: "SnapLoop Booth", version: "1.2.0", defaultTheme: "cute", defaultLang: "id",
+  name: "SnapLoop Booth", version: "1.3.0", defaultTheme: "cute", defaultLang: "id",
   defaultLayout: "strip-1x4", defaultAspect: "3:4", defaultTimerSec: 0,
   defaultFlashColor: "#ffffff", maxUploadMB: 20, maxHistoryItems: 12,
   defaultFlashMode: "off", defaultFlashBrightness: 95, defaultFilterIntensity: 100
@@ -69,6 +69,6 @@ export const THERMAL_CONFIG = deepFreeze({
 });
 
 export const LIMITS = deepFreeze({
-  maxStickers: 80, maxTexts: 35, maxDoodleStrokes: 300, undoStackMax: 30,
+  maxStickers: 80, maxTemplateStickers: 40, maxTexts: 35, maxDoodleStrokes: 300, undoStackMax: 30,
   minTimerSec: 0, maxTimerSec: 60
 });

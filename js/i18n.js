@@ -355,6 +355,34 @@ const ENTRIES = {
   'sticker.cat.fx': ['Efek', 'Effects'],
   'sticker.cat.bubbles': ['Balon Kata', 'Speech Bubbles'],
   'sticker.cat.y2k': ['Y2K Retro', 'Y2K Retro'],
+
+  /* --- v1.3: templates --- */
+  'tab.template': ['Template', 'Templates'],
+  'tpl.search': ['Cari template…', 'Search templates…'],
+  'tpl.all': ['Semua', 'All'],
+  'tpl.fav': ['Favorit', 'Favorites'],
+  'tpl.recent': ['Terakhir', 'Recent'],
+  'tpl.generator': ['Generator', 'Generator'],
+  'tpl.random': ['Acak', 'Random'],
+  'tpl.shuffle': ['Variasi', 'Shuffle'],
+  'tpl.clear': ['Hapus', 'Clear'],
+  'tpl.apply': ['Pakai', 'Apply'],
+  'tpl.applyFilter': ['Ikut Filter', 'With Filter'],
+  'tpl.applyText': ['Cap Teks', 'Text Stamp'],
+  'tpl.density.minimal': ['Minimal', 'Minimal'],
+  'tpl.density.balanced': ['Pas', 'Balanced'],
+  'tpl.density.maximal': ['Ramai', 'Maximal'],
+  'tpl.loadMore': ['Muat lagi', 'Load more'],
+  'tpl.empty': ['Template tidak ditemukan', 'No templates found'],
+  'tpl.applied': ['Template diterapkan!', 'Template applied!'],
+  'tpl.cleared': ['Stiker template dihapus', 'Template stickers cleared'],
+  'tpl.savedFav': ['Disimpan ke favorit', 'Saved to favorites'],
+  'tpl.removedFav': ['Dihapus dari favorit', 'Removed from favorites'],
+  'tpl.combo.frame': ['Bingkai', 'Frame'],
+  'tpl.combo.stickers': ['Tema Stiker', 'Sticker Theme'],
+  'tpl.combo.formation': ['Formasi', 'Formation'],
+  'tpl.combo.create': ['Buat & Pakai', 'Create & Apply'],
+  'tpl.combo.save': ['Simpan Favorit', 'Save Favorite']
 };
 
 const DICT = { id: {}, en: {} };
