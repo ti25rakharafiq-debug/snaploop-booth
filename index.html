@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="id" data-theme="cute">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff7eb6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="SnapLoop Booth: photobooth web gratis, bisa offline, tanpa login.">
+  <title>SnapLoop Booth</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg">
+  <style>.icon{width:24px;height:24px;flex:none}</style>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/themes.css">
+  <link rel="stylesheet" href="./css/booth.css">
+  <link rel="stylesheet" href="./css/editor.css">
+  <style>.hidden{display:none !important}#print-stage{display:none}@media print{body>*:not(#print-stage){display:none !important}#print-stage{display:block !important}#print-stage img,#print-stage canvas{max-width:100%}}</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5M20 13a8 8 0 0 1-14 5l-2-2M4 21v-5h5"/></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l-5 11h5zM16 7l5 11h-5z"/></symbol>
+  <symbol id="i-flash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
+  <symbol id="i-burst" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 5h11v11M12 2h10v10"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="10" stroke-dasharray="3 3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></symbol>
+  <symbol id="i-gallery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></symbol>
+  <symbol id="i-sticker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c0 5 4 9 9 9zM12 3l9 9M8 14c1 2 4 2 5 1"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M12 4v16M9 20h6"/></symbol>
+  <symbol id="i-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 20-4-4L14 5l6 6-9 9zM9 10l6 6M11 20h10"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-4M9 13l6 4"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3"/><rect x="7" y="14" width="10" height="7"/></symbol>
+  <symbol id="i-thermal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a8 8 0 1 0 11 11z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-1 1.500-2.500S14 16 16 16h2c2 0 3-1 3-4 0-5-4-9-9-9z"/><path d="M7 12h.01M9 8h.01M14 7h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-7L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6zM9 12l2 2 4-4"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-5v16l-5-5H4zM17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M5 12a10 10 0 0 1 4-2.500M14 10a10 10 0 0 1 5 2M8.500 16a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+  <symbol id="i-hd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9v6M10 9v6M6 12h4M14 9v6h1a3 3 0 0 0 0-6z"/></symbol>
+</svg>
+
+<main id="screen-landing" class="screen screen-landing">
+  <header class="landing-header">
+    <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>SnapLoop Booth</span></div>
+    <div class="header-actions">
+      <button type="button" id="btn-lang-toggle-landing" class="icon-btn" aria-label="Ganti bahasa" data-i18n-aria-label="common.language"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></button>
+      <button type="button" id="btn-theme-cycle-landing" class="icon-btn" aria-label="Ganti tema" data-i18n-aria-label="common.theme"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></button>
+    </div>
+  </header>
+  <section class="hero" aria-labelledby="hero-title">
+    <svg class="hero-strip" viewBox="0 0 220 300" width="220" height="300" role="img" aria-label="Contoh strip foto" data-i18n-aria-label="landing.mockup">
+      <g transform="rotate(-6 110 150)">
+        <rect x="50" y="12" width="120" height="276" rx="12" fill="#fff" stroke="#2b2b3a" stroke-width="3"/>
+        <rect x="62" y="24" width="96" height="70" rx="6" fill="#ffc2dc"/>
+        <rect x="62" y="102" width="96" height="70" rx="6" fill="#bfe3ff"/>
+        <rect x="62" y="180" width="96" height="70" rx="6" fill="#ffe8a3"/>
+        <g fill="#2b2b3a"><circle cx="97" cy="52" r="4"/><circle cx="123" cy="52" r="4"/><circle cx="97" cy="130" r="4"/><circle cx="123" cy="130" r="4"/><circle cx="97" cy="208" r="4"/><circle cx="123" cy="208" r="4"/></g>
+        <g fill="none" stroke="#2b2b3a" stroke-width="3" stroke-linecap="round"><path d="M98 66q12 12 24 0M98 144q12 12 24 0M98 222q12 12 24 0M80 268h60"/></g>
+      </g>
+      <path d="M184 40l6 14 14 6-14 6-6 14-6-14-14-6 14-6zM30 210l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#ff7eb6"/>
+    </svg>
+    <h1 id="hero-title" data-i18n="landing.title">Jepret, hias, simpan.</h1>
+    <p data-i18n="landing.subtitle">Photobooth langsung di browser kamu.</p>
+    <button type="button" id="btn-enter-booth" class="btn btn-primary btn-cta"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="landing.enter">Mulai Foto</span></button>
+    <button type="button" id="btn-install-pwa" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="landing.install">Pasang Aplikasi</span></button>
+    <ul class="badge-list">
+      <li class="badge"><svg class="icon" aria-hidden="true"><use href="#i-hd"/></svg><span data-i18n="badge.hd">HD</span></li>
+      <li class="badge"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span data-i18n="badge.multiframe">Multi-Frame</span></li>
+      <li class="badge"><svg class="icon" aria-hidden="true"><use href="#i-thermal"/></svg><span data-i18n="badge.thermal">Thermal</span></li>
+      <li class="badge"><svg class="icon" aria-hidden="true"><use href="#i-offline"/></svg><span data-i18n="badge.offline">Offline PWA</span></li>
+      <li class="badge"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="badge.nologin">Tanpa Login</span></li>
+    </ul>
+  </section>
+</main>
+
+<div id="modal-gate" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="modal-card">
+    <button type="button" id="gate-close-btn" class="icon-btn" aria-label="Tutup" data-i18n-aria-label="common.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="gate-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="gate.title">Cek Manusia</span></h2>
+    <div id="gate-progress" class="gate-progress" aria-live="polite"></div>
+    <p id="gate-question" class="gate-question"></p>
+    <div id="gate-options" class="gate-options" role="group" aria-labelledby="gate-question"></div>
+    <p id="gate-feedback" class="gate-feedback" role="status"></p>
+  </div>
+</div>
+
+<section id="screen-booth" class="screen screen-booth hidden" aria-label="Booth kamera" data-i18n-aria-label="booth.title">
+  <header class="top-bar">
+    <button type="button" id="btn-back-landing" class="icon-btn" aria-label="Kembali" data-i18n-aria-label="common.back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <select id="select-theme" aria-label="Tema" data-i18n-aria-label="common.theme">
+      <option value="cute">Cute</option><option value="minimal">Minimal</option><option value="dark">Dark</option><option value="retro">Retro</option>
+    </select>
+    <button type="button" id="btn-lang-toggle" class="icon-btn" aria-label="Ganti bahasa" data-i18n-aria-label="common.language"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></button>
+    <button type="button" id="btn-toggle-audio" class="icon-btn" aria-pressed="true" aria-label="Suara" data-i18n-aria-label="booth.audio"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button>
+    <button type="button" id="btn-fullscreen" class="icon-btn" aria-label="Layar penuh" data-i18n-aria-label="booth.fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg></button>
+    <button type="button" id="btn-open-history" class="icon-btn" data-action="open-history" aria-controls="history-drawer" aria-label="Riwayat" data-i18n-aria-label="history.title"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
+  </header>
+
+  <div class="camera-stage">
+    <video id="camera-video" autoplay playsinline webkit-playsinline muted></video>
+    <canvas id="camera-canvas-preview" aria-hidden="true"></canvas>
+    <div id="grid-overlay" class="grid-overlay" aria-hidden="true"></div>
+    <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+    <div id="countdown-display" class="countdown-display" aria-live="assertive"></div>
+    <div id="camera-permission-panel" class="permission-panel hidden" role="alert">
+      <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+      <p data-i18n="camera.permission">Izinkan akses kamera untuk mulai berfoto.</p>
+      <button type="button" id="btn-retry-permission" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-flip"/></svg><span data-i18n="camera.retry">Coba Lagi</span></button>
+    </div>
+    <div id="camera-status-toast" class="status-toast hidden" role="status"></div>
+  </div>
+
+  <div class="control-strip">
+    <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="booth.device">Kamera</span>
+      <select id="select-camera-device"></select></label>
+    <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span data-i18n="booth.aspect">Rasio</span>
+      <select id="select-aspect"><option value="1:1">1:1</option><option value="4:3" selected>4:3</option><option value="3:4">3:4</option><option value="9:16">9:16</option><option value="16:9">16:9</option></select></label>
+    <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span data-i18n="booth.layout">Tata Letak</span>
+      <select id="select-layout">
+        <option value="single">1</option><option value="strip-1x2">Strip 1x2</option><option value="strip-1x3">Strip 1x3</option><option value="strip-1x4" selected>Strip 1x4</option>
+        <option value="grid-2x2">Grid 2x2</option><option value="grid-2x3">Grid 2x3</option><option value="polaroid-1">Polaroid</option><option value="strip-3x1-wide">Wide 3x1</option>
+      </select></label>
+    <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span data-i18n="booth.timer">Timer</span>
+      <select id="select-timer"><option value="0">0s</option><option value="3" selected>3s</option><option value="5">5s</option><option value="10">10s</option><option value="custom" data-i18n="booth.custom">Atur</option></select></label>
+    <input type="number" id="input-timer-custom" class="hidden" min="1" max="60" step="1" value="7" inputmode="numeric" aria-label="Timer kustom (detik)" data-i18n-aria-label="booth.timerCustom">
+    <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg><span data-i18n="booth.flash">Flash</span>
+      <select id="select-flash-color"><option value="off" data-i18n="flash.off">Mati</option><option value="#ffffff" selected data-i18n="flash.white">Putih</option><option value="#ffe2b8" data-i18n="flash.warm">Hangat</option><option value="#ffd1e8" data-i18n="flash.pink">Pink</option><option value="#cfe6ff" data-i18n="flash.cool">Sejuk</option></select></label>
+    <button type="button" id="btn-toggle-burst" class="toggle-btn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-burst"/></svg><span data-i18n="booth.burst">Burst</span></button>
+    <button type="button" id="btn-toggle-live-video" class="toggle-btn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg><span data-i18n="booth.live">Live</span></button>
+  </div>
+
+  <div id="filter-strip-booth" class="filter-strip" role="group" aria-label="Filter" data-i18n-aria-label="tab.filter"></div>
+  <div id="slot-strip-preview" class="slot-strip" aria-live="polite" aria-label="Hasil jepretan" data-i18n-aria-label="booth.slots"></div>
+
+  <nav class="bottom-bar" aria-label="Aksi kamera" data-i18n-aria-label="booth.actions">
+    <button type="button" id="btn-upload-gallery" class="icon-btn" aria-label="Unggah dari galeri" data-i18n-aria-label="booth.upload"><svg class="icon" aria-hidden="true"><use href="#i-gallery"/></svg></button>
+    <input type="file" id="input-gallery-files" class="hidden" accept="image/*" multiple aria-label="Pilih foto" data-i18n-aria-label="booth.upload">
+    <button type="button" id="btn-mirror" class="icon-btn" aria-pressed="true" aria-label="Cermin" data-i18n-aria-label="booth.mirror"><svg class="icon" aria-hidden="true"><use href="#i-mirror"/></svg></button>
+    <button type="button" id="btn-switch-cam" class="icon-btn" aria-label="Ganti kamera" data-i18n-aria-label="booth.switch"><svg class="icon" aria-hidden="true"><use href="#i-flip"/></svg></button>
+    <button type="button" id="btn-capture" class="capture-btn" aria-label="Jepret" data-i18n-aria-label="booth.capture"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></button>
+    <button type="button" id="btn-torch" class="icon-btn" aria-pressed="false" aria-label="Senter" data-i18n-aria-label="booth.torch"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg></button>
+    <button type="button" id="btn-retake-all" class="icon-btn" aria-label="Ulang semua" data-i18n-aria-label="booth.retakeAll"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+    <button type="button" id="btn-go-editor" class="icon-btn" aria-label="Lanjut ke editor" data-i18n-aria-label="booth.toEditor" disabled><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+  </nav>
+</section>
+
+<section id="screen-editor" class="screen screen-editor hidden" aria-label="Editor" data-i18n-aria-label="editor.title">
+  <header class="top-bar">
+    <button type="button" id="btn-back-booth" class="icon-btn" aria-label="Kembali ke kamera" data-i18n-aria-label="editor.back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <button type="button" id="btn-undo" class="icon-btn" aria-label="Urungkan" data-i18n-aria-label="editor.undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <button type="button" id="btn-redo" class="icon-btn" aria-label="Ulangi" data-i18n-aria-label="editor.redo"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    <button type="button" id="btn-retake-slot" class="icon-btn" aria-label="Foto ulang slot" data-i18n-aria-label="editor.retakeSlot"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></button>
+    <button type="button" class="icon-btn" data-action="open-history" aria-controls="history-drawer" aria-label="Riwayat" data-i18n-aria-label="history.title"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
+  </header>
+
+  <div class="editor-stage">
+    <div class="canvas-wrap">
+      <canvas id="editor-canvas" aria-label="Pratinjau hasil" data-i18n-aria-label="editor.preview"></canvas>
+      <div id="editor-interaction-layer" class="interaction-layer"></div>
+    </div>
+    <video id="live-video-preview" controls playsinline muted class="hidden"></video>
+  </div>
+
+  <div class="editor-panels">
+    <div id="panel-layout" class="panel" role="tabpanel" aria-labelledby="tab-layout">
+      <div id="layout-options" class="option-grid"></div>
+    </div>
+
+    <div id="panel-frame" class="panel hidden" role="tabpanel" aria-labelledby="tab-frame">
+      <div id="frame-options" class="option-grid"></div>
+      <button type="button" id="btn-upload-frame" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="frame.upload">Unggah Bingkai PNG</span></button>
+      <input type="file" id="input-frame-file" class="hidden" accept="image/png" aria-label="Berkas bingkai PNG" data-i18n-aria-label="frame.upload">
+    </div>
+
+    <div id="panel-filter" class="panel hidden" role="tabpanel" aria-labelledby="tab-filter">
+      <div id="filter-options" class="option-grid"></div>
+      <label class="control"><span data-i18n="adjust.brightness">Kecerahan</span><input type="range" data-adjust="brightness" min="50" max="150" value="100"></label>
+      <label class="control"><span data-i18n="adjust.contrast">Kontras</span><input type="range" data-adjust="contrast" min="50" max="150" value="100"></label>
+      <label class="control"><span data-i18n="adjust.saturation">Saturasi</span><input type="range" data-adjust="saturation" min="0" max="200" value="100"></label>
+    </div>
+
+    <div id="panel-sticker" class="panel hidden" role="tabpanel" aria-labelledby="tab-sticker">
+      <div id="sticker-categories" class="chip-row"></div>
+      <div id="sticker-options" class="option-grid"></div>
+      <div class="layer-actions">
+        <button type="button" class="icon-btn" data-action="layer-forward" aria-label="Bawa ke depan" data-i18n-aria-label="layer.forward"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+        <button type="button" class="icon-btn" data-action="layer-backward" aria-label="Kirim ke belakang" data-i18n-aria-label="layer.backward"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <button type="button" class="icon-btn" data-action="layer-delete" aria-label="Hapus lapisan" data-i18n-aria-label="layer.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </div>
+    </div>
+
+    <div id="panel-text" class="panel hidden" role="tabpanel" aria-labelledby="tab-text">
+      <label class="control"><span data-i18n="text.content">Teks</span><input type="text" id="input-text-content" maxlength="80" autocomplete="off"></label>
+      <label class="control"><span data-i18n="text.font">Huruf</span>
+        <select id="select-text-font"><option value="system-ui">Sans</option><option value="Georgia, serif">Serif</option><option value="cursive">Script</option><option value="monospace">Mono</option></select></label>
+      <label class="control"><span data-i18n="text.color">Warna</span><input type="color" id="input-text-color" value="#222222"></label>
+      <label class="control"><span data-i18n="text.size">Ukuran</span><input type="range" id="range-text-size" min="12" max="160" value="48"></label>
+      <button type="button" class="btn" data-action="text-add"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="text.add">Tambah Teks</span></button>
+      <button type="button" class="icon-btn" data-action="layer-delete" aria-label="Hapus lapisan" data-i18n-aria-label="layer.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+    </div>
+
+    <div id="panel-doodle" class="panel hidden" role="tabpanel" aria-labelledby="tab-doodle">
+      <label class="control"><span data-i18n="doodle.color">Warna</span><input type="color" id="input-doodle-color" value="#ff4f9a"></label>
+      <label class="control"><span data-i18n="doodle.size">Ketebalan</span><input type="range" id="range-doodle-size" min="2" max="48" value="8"></label>
+      <button type="button" class="toggle-btn" data-action="doodle-eraser" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eraser"/></svg><span data-i18n="doodle.eraser">Penghapus</span></button>
+      <button type="button" id="btn-clear-doodle" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="doodle.clear">Bersihkan</span></button>
+    </div>
+
+    <div id="panel-export" class="panel hidden" role="tabpanel" aria-labelledby="tab-export">
+      <label class="control"><span data-i18n="export.quality">Kualitas JPG</span><input type="range" id="range-jpg-quality" min="0.5" max="1" step="0.01" value="0.92"></label>
+      <div class="export-grid">
+        <button type="button" id="btn-export-png" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>PNG</span></button>
+        <button type="button" id="btn-export-jpg" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>JPG</span></button>
+        <button type="button" id="btn-export-webp" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>WebP</span></button>
+        <button type="button" id="btn-export-2r" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span>2R</span></button>
+        <button type="button" id="btn-export-4r" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span>4R</span></button>
+        <button type="button" id="btn-export-story" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-gallery"/></svg><span>Story</span></button>
+        <button type="button" id="btn-export-square" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-gallery"/></svg><span data-i18n="export.square">Persegi</span></button>
+        <button type="button" id="btn-print-sheet" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg><span data-i18n="export.print">Cetak</span></button>
+        <button type="button" id="btn-export-video" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg><span data-i18n="export.video">Video</span></button>
+        <button type="button" id="btn-share-native" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="export.share">Bagikan</span></button>
+        <button type="button" id="btn-save-history" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg><span data-i18n="export.save">Simpan Riwayat</span></button>
+      </div>
+      <label class="control"><span data-i18n="thermal.width">Lebar Thermal</span>
+        <select id="select-thermal-width"><option value="58" selected>58 mm</option><option value="80">80 mm</option></select></label>
+      <label class="control"><span data-i18n="thermal.mode">Mode Thermal</span>
+        <select id="select-thermal-mode"><option value="floyd-steinberg">Floyd-Steinberg</option><option value="atkinson">Atkinson</option><option value="threshold">Threshold</option></select></label>
+      <button type="button" id="btn-export-thermal" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-thermal"/></svg><span data-i18n="export.thermal">Ekspor Thermal</span></button>
+    </div>
+  </div>
+
+  <nav class="tab-bar" role="tablist" aria-label="Alat edit" data-i18n-aria-label="editor.tools">
+    <button type="button" id="tab-layout" class="tab active" role="tab" aria-selected="true" aria-controls="panel-layout" aria-label="Tata letak" data-i18n-aria-label="tab.layout"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg></button>
+    <button type="button" id="tab-frame" class="tab" role="tab" aria-selected="false" aria-controls="panel-frame" aria-label="Bingkai" data-i18n-aria-label="tab.frame"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg></button>
+    <button type="button" id="tab-filter" class="tab" role="tab" aria-selected="false" aria-controls="panel-filter" aria-label="Filter" data-i18n-aria-label="tab.filter"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg></button>
+    <button type="button" id="tab-sticker" class="tab" role="tab" aria-selected="false" aria-controls="panel-sticker" aria-label="Stiker" data-i18n-aria-label="tab.sticker"><svg class="icon" aria-hidden="true"><use href="#i-sticker"/></svg></button>
+    <button type="button" id="tab-text" class="tab" role="tab" aria-selected="false" aria-controls="panel-text" aria-label="Teks" data-i18n-aria-label="tab.text"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg></button>
+    <button type="button" id="tab-doodle" class="tab" role="tab" aria-selected="false" aria-controls="panel-doodle" aria-label="Coretan" data-i18n-aria-label="tab.doodle"><svg class="icon" aria-hidden="true"><use href="#i-doodle"/></svg></button>
+    <button type="button" id="tab-export" class="tab" role="tab" aria-selected="false" aria-controls="panel-export" aria-label="Ekspor" data-i18n-aria-label="tab.export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+  </nav>
+</section>
+
+<aside id="history-drawer" class="drawer hidden" role="dialog" aria-labelledby="history-title">
+  <header class="drawer-header">
+    <h2 id="history-title" data-i18n="history.title">Riwayat</h2>
+    <button type="button" class="icon-btn" data-action="close-history" aria-label="Tutup" data-i18n-aria-label="common.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+  <div id="history-list" class="history-list"></div>
+</aside>
+
+<div id="pwa-banner" class="pwa-banner hidden" role="region" aria-label="Pasang aplikasi" data-i18n-aria-label="landing.install">
+  <span data-i18n="pwa.message">Pasang SnapLoop agar bisa dipakai offline.</span>
+  <button type="button" class="btn btn-primary" data-action="install-pwa"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="landing.install">Pasang Aplikasi</span></button>
+  <button type="button" class="icon-btn" data-action="dismiss-pwa" aria-label="Tutup" data-i18n-aria-label="common.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+</div>
+
+<div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+<div id="print-stage" aria-hidden="true"></div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
