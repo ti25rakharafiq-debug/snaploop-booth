@@ -1,4 +1,4 @@
-// SnapLoop Booth v1.3 - panel Preset & Template + Generator Mix & Match (offline).
+// SnapLoop Booth v1.4 - panel Preset & Template + Generator Mix & Match (offline).
 import { PACK_A_CATEGORIES, PRESETS_PACK_A } from './presets-pack-a.js';
 import { PACK_B_CATEGORIES, PRESETS_PACK_B } from './presets-pack-b.js';
 import {
@@ -20,6 +20,11 @@ const PER_FRAME = 2;
 const KEY_FAVS = 'snaploop_tpl_favs';
 const KEY_RECENT = 'snaploop_tpl_recent';
 const KEY_COMBOS = 'snaploop_tpl_saved_combos';
+const KEY_SIZE = 'snaploop_tpl_size';
+const KEY_PLACEMENT = 'snaploop_tpl_placement';
+// Fallback lokal: sengaja tidak di-import dari template-engine.js.
+const SIZE_IDS = ['small', 'medium', 'large'];
+const PLACEMENT_IDS = ['border', 'mixed', 'center'];
 
 const CURATED = Object.freeze([...PRESETS_PACK_A, ...PRESETS_PACK_B]);
 const curatedById = new Map(CURATED.map((p) => [p.id, p]));
@@ -43,6 +48,19 @@ function readList(key) {
 function writeList(key, value) {
   mem.set(key, value);
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* cukup di memori */ }
+}
+function readPref(key, allowed, fallback) {
+  if (!mem.has(key)) {
+    let value = null;
+    try { value = localStorage.getItem(key); } catch (_) { /* mode privat */ }
+    mem.set(key, value);
+  }
+  const value = mem.get(key);
+  return allowed.includes(value) ? value : fallback;
+}
+function writePref(key, value) {
+  mem.set(key, value);
+  try { localStorage.setItem(key, value); } catch (_) { /* cukup di memori */ }
 }
 
 /* ---------- data preset ---------- */
@@ -140,7 +158,8 @@ const auto = (v) => v === undefined || v === null || v === '' || v === 'auto';
 export function generateSmartCombo(opts = {}) {
   const {
     frameId = 'auto', stickerCategory = 'auto', accentCategory = 'fx', formation = 'auto',
-    density = 'balanced', filterId = 'auto', seed = Date.now(), includeText = false
+    density = 'balanced', filterId = 'auto', seed = Date.now(), includeText = false,
+    stickerSize, placement
   } = opts;
   const s = toSeed(seed);
   const rng = mulberry32(s);
@@ -188,6 +207,9 @@ export function generateSmartCombo(opts = {}) {
     pro: false,
     generated: true
   };
+  // Hanya disimpan bila diminta; tanpa ini kombo mengikuti pilihan di panel.
+  if (SIZE_IDS.includes(stickerSize)) preset.stickerSize = stickerSize;
+  if (PLACEMENT_IDS.includes(placement)) preset.placement = placement;
   sessionCombos.set(preset.id, preset);
   if (sessionCombos.size > 200) sessionCombos.delete(sessionCombos.keys().next().value);
   return preset;
@@ -214,6 +236,8 @@ export function applyTemplate(presetOrId, opts = {}) {
       layoutId: opts.layoutId || currentState.layoutId,
       aspectRatio: opts.aspectRatio || currentState.aspectRatio,
       density: opts.density,
+      stickerSize: opts.stickerSize,
+      placement: opts.placement,
       variant: opts.variant || 0,
       applyFilter: Boolean(opts.applyFilter),
       includeText: opts.includeText !== false,
@@ -283,7 +307,17 @@ const TEXT = {
   busy: ['Ramai', 'Busy'],
   followFilter: ['Ikut Filter', 'Use Filter'],
   withText: ['Teks/Cap', 'Text/Stamp'],
+  maximal: ['Ramai', 'Busy'],
   density: ['Kepadatan stiker', 'Sticker density'],
+  densityLabel: ['Jumlah', 'Count'],
+  sizeLabel: ['Ukuran', 'Size'],
+  placementLabel: ['Posisi', 'Position'],
+  sizeSmall: ['Kecil', 'Small'],
+  sizeMedium: ['Sedang', 'Medium'],
+  sizeLarge: ['Besar', 'Large'],
+  placeBorder: ['Pinggir', 'Border'],
+  placeMixed: ['Campur', 'Mixed'],
+  placeCenter: ['Bebas', 'Bold'],
   frame: ['Bingkai', 'Frame'],
   theme: ['Tema stiker', 'Sticker theme'],
   formation: ['Formasi', 'Formation'],
@@ -305,10 +339,40 @@ const TEXT = {
 let uiLang = null;
 const isEn = () => (uiLang || getLang()) === 'en';
 
+// Key i18n.js yang dicoba berurutan (tanpa awalan "tpl.") sebelum jatuh ke TEXT.
+const I18N_ALIASES = {
+  followFilter: ['followFilter', 'applyFilter'],
+  withText: ['withText', 'applyText'],
+  variant: ['variant', 'shuffle'],
+  // "tpl.shuffle" di i18n.js berarti Variasi, jadi tombol Acak Kombinasi tidak boleh memakainya.
+  shuffle: ['combo.shuffle'],
+  minimal: ['density.minimal', 'minimal'],
+  balanced: ['density.balanced', 'balanced'],
+  busy: ['density.maximal', 'busy'],
+  maximal: ['density.maximal', 'maximal'],
+  sizeSmall: ['size.small', 'sizeSmall'],
+  sizeMedium: ['size.medium', 'sizeMedium'],
+  sizeLarge: ['size.large', 'sizeLarge'],
+  placeBorder: ['placement.border', 'placeBorder'],
+  placeMixed: ['placement.mixed', 'placeMixed'],
+  placeCenter: ['placement.center', 'placeCenter'],
+  frame: ['frame', 'combo.frame'],
+  theme: ['theme', 'combo.stickers'],
+  formation: ['formation', 'combo.formation'],
+  make: ['make', 'combo.create'],
+  save: ['save', 'combo.save']
+};
+
 function tr(key, params) {
-  const full = `tpl.${key}`;
-  let value = t(full);
-  if (!value || value === full) value = TEXT[key] ? TEXT[key][isEn() ? 1 : 0] : key;
+  // Terjemahan tanpa placeholder yang dibutuhkan (mis. "tpl.applied") dilewati.
+  const fits = (text) => !params || Object.keys(params).every((n) => text.includes(`{${n}}`));
+  let value = '';
+  for (const alias of I18N_ALIASES[key] || [key]) {
+    const full = `tpl.${alias}`;
+    const found = t(full);
+    if (found && found !== full && fits(found)) { value = found; break; }
+  }
+  if (!value) value = TEXT[key] ? TEXT[key][isEn() ? 1 : 0] : key;
   return params ? value.replace(/\{(\w+)\}/g, (m, n) => (n in params ? String(params[n]) : m)) : value;
 }
 
@@ -322,9 +386,11 @@ function formationMeta(id) {
 function densityIds() {
   const raw = Array.isArray(DENSITY_LEVELS) ? DENSITY_LEVELS : Object.keys(DENSITY_LEVELS || {});
   const ids = raw.map((d) => (typeof d === 'string' ? d : d && d.id)).filter(Boolean);
-  return ids.length >= 3 ? ids.slice(0, 3) : ['minimal', 'balanced', 'busy'];
+  return ids.length >= 3 ? ids.slice(0, 3) : ['minimal', 'balanced', 'maximal'];
 }
 const DENSITY_KEYS = ['minimal', 'balanced', 'busy'];
+const SIZE_KEYS = ['sizeSmall', 'sizeMedium', 'sizeLarge'];
+const PLACEMENT_KEYS = ['placeBorder', 'placeMixed', 'placeCenter'];
 
 /* ---------- panel ---------- */
 const panels = new WeakMap();
@@ -373,6 +439,7 @@ let generation = 0;
 function previewOptions(inst) {
   return {
     ...inst.ctx, density: inst.density, variant: 0,
+    stickerSize: inst.stickerSize, placement: inst.placement,
     includeText: inst.includeText, applyFilter: inst.applyFilter
   };
 }
@@ -381,8 +448,15 @@ function enqueue(canvas, preset) {
   const inst = ui;
   if (!inst) return;
   const options = previewOptions(inst);
-  const key = [getMiniPreviewCacheKey(preset, options), preset.id, options.layoutId, options.aspectRatio,
-    options.density, options.includeText, options.applyFilter].join('|');
+  const baseKey = getMiniPreviewCacheKey(
+    preset, options.layoutId, options.density, options.variant || 0,
+    options.stickerSize, options.placement
+  );
+  const key = [
+    baseKey, preset.id, options.layoutId, options.aspectRatio,
+    options.density, options.stickerSize, options.placement,
+    options.includeText, options.applyFilter
+  ].join('|');
   canvas.dataset.key = key;
   queue.push({ canvas, preset, options, key, generation });
   pump();
@@ -539,11 +613,15 @@ function buildCombo(inst) {
 function drawGenPreview(inst) {
   const preset = buildCombo(inst);
   enqueue(inst.preview, preset);
+  paintGenInfo(inst, preset);
+  paintSave(inst);
+}
+
+function paintGenInfo(inst, preset) {
   const frame = getFrameById(preset.frameId);
   const filter = getFilterShortLabel(preset.filterId) || preset.filterId;
   inst.genInfo.textContent = [nameOf(preset), nameOf(frame), inst.applyFilter ? filter : '']
     .filter(Boolean).join(' · ');
-  paintSave(inst);
 }
 
 function paintSave(inst) {
@@ -579,7 +657,7 @@ function applyLabels(inst) {
   inst.el.querySelectorAll('[data-cat]').forEach((chip) => { chip.textContent = chipLabel(chip); });
   inst.search.placeholder = tr('search');
   inst.search.setAttribute('aria-label', tr('search'));
-  inst.segment.setAttribute('aria-label', tr('density'));
+  inst.el.querySelectorAll('[data-aria]').forEach((node) => { node.setAttribute('aria-label', tr(node.dataset.aria)); });
   inst.empty.textContent = tr('empty');
 }
 
@@ -592,6 +670,8 @@ function say(inst, key, params) {
 function paintPressed(inst) {
   inst.el.querySelectorAll('[data-cat]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === inst.category)));
   inst.el.querySelectorAll('[data-density]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.density === inst.density)));
+  inst.el.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === inst.stickerSize)));
+  inst.el.querySelectorAll('[data-placement]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.placement === inst.placement)));
 }
 
 function paintActive(inst) {
@@ -611,10 +691,21 @@ export function syncActiveTemplate() {
 }
 
 /* --- aksi --- */
+function setStickerPref(inst, prop, storageKey, value) {
+  if (inst[prop] === value) return; // tidak berubah: jangan menambah langkah Undo
+  inst[prop] = value;
+  writePref(storageKey, value);
+  paintPressed(inst);
+  refreshPreviews(inst);
+  const active = getTemplateById(syncActiveTemplate());
+  if (active) doApply(inst, active, inst.variant || 0);
+}
+
 function doApply(inst, preset, variant = 0) {
   if (!preset) return;
   const result = applyTemplate(preset, {
     ...readContext(inst), density: inst.density, variant,
+    stickerSize: inst.stickerSize, placement: inst.placement,
     applyFilter: inst.applyFilter, includeText: inst.includeText
   });
   if (!result.ok) { say(inst, 'failed'); return; }
@@ -647,6 +738,12 @@ const actions = {
     inst.density = node.dataset.density;
     paintPressed(inst);
     refreshPreviews(inst);
+  },
+  size(inst, node) {
+    setStickerPref(inst, 'stickerSize', KEY_SIZE, node.dataset.size);
+  },
+  placement(inst, node) {
+    setStickerPref(inst, 'placement', KEY_PLACEMENT, node.dataset.placement);
   },
   more(inst) {
     const from = inst.shown;
@@ -724,13 +821,22 @@ function build(inst) {
   }
 
   const opts = el('div', 'tpl-opts');
-  const segment = el('div', 'tpl-seg');
-  segment.setAttribute('role', 'group');
-  densityIds().forEach((id, i) => {
-    const b = button('tpl-seg-btn', 'density', DENSITY_KEYS[i]);
-    b.dataset.density = id;
-    segment.append(b);
-  });
+  const optRow = (labelKey, ariaKey, act, ids, keys) => {
+    const row = el('div', 'tpl-opt-row');
+    const label = el('span', 'tpl-opt-label', tr(labelKey));
+    label.dataset.k = labelKey;
+    const segment = el('div', 'tpl-seg tpl-seg-compact');
+    segment.setAttribute('role', 'group');
+    segment.setAttribute('aria-label', tr(ariaKey));
+    segment.dataset.aria = ariaKey;
+    ids.forEach((id, i) => {
+      const b = button('tpl-seg-btn', act, keys[i]);
+      b.dataset[act] = id;
+      segment.append(b);
+    });
+    row.append(label, segment);
+    return row;
+  };
   const toggle = (prop, key) => {
     const label = el('label', 'tpl-toggle');
     const box = el('input');
@@ -742,7 +848,14 @@ function build(inst) {
     label.append(box, span);
     return label;
   };
-  opts.append(segment, toggle('applyFilter', 'followFilter'), toggle('includeText', 'withText'));
+  const toggles = el('div', 'tpl-opt-toggles');
+  toggles.append(toggle('applyFilter', 'followFilter'), toggle('includeText', 'withText'));
+  opts.append(
+    optRow('densityLabel', 'density', 'density', densityIds(), DENSITY_KEYS),
+    optRow('sizeLabel', 'sizeLabel', 'size', SIZE_IDS, SIZE_KEYS),
+    optRow('placementLabel', 'placementLabel', 'placement', PLACEMENT_IDS, PLACEMENT_KEYS),
+    toggles
+  );
 
   const status = el('p', 'tpl-status');
   status.setAttribute('aria-live', 'polite');
@@ -772,7 +885,7 @@ function build(inst) {
   const more = button('tpl-btn tpl-more', 'more');
 
   root.append(toolbar, cats, opts, status, gen, grid, empty, more);
-  Object.assign(inst, { el: root, search, segment, status, gen, selects, preview, genInfo, save, grid, empty, more });
+  Object.assign(inst, { el: root, search, status, gen, selects, preview, genInfo, save, grid, empty, more });
 
   root.addEventListener('click', (event) => {
     const node = event.target.closest('[data-act]');
@@ -826,6 +939,8 @@ export function mountTemplatesPanel(rootEl, hooks = {}) {
   inst?.observer?.disconnect();
   inst = {
     host: rootEl, hooks: { ...hooks }, category: 'all', query: '', density: densityIds()[1],
+    stickerSize: readPref(KEY_SIZE, SIZE_IDS, 'medium'),
+    placement: readPref(KEY_PLACEMENT, PLACEMENT_IDS, 'mixed'),
     applyFilter: false, includeText: true, list: [], shown: 0, variant: 0, activeId: null,
     seed: randomSeed(), combo: null, observer: null, ctx: {}
   };
@@ -864,5 +979,6 @@ export function setTemplatesLang(lang) {
     paintStar(card.querySelector('.tpl-star'), readList(KEY_FAVS).includes(preset.id));
   });
   updateMore(inst);
+  if (inst.combo) paintGenInfo(inst, inst.combo);
   paintSave(inst);
 }
