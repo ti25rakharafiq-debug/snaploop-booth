@@ -35,6 +35,7 @@ let stroke = null;
 let lastParentWidth = 0;
 const pointers = new Map();
 const imageCache = new Map();
+let doodleBuffer = null;
 const stickerCache = new Map();
 const doodle = { active: false, color: '#ff4f8b', width: 8, mode: 'pen', opacity: 1 };
 
@@ -131,7 +132,9 @@ function context(opts = {}) {
   const custom = frame.dataUrl || frame.src || frame.url || frame.png || frame.imageUrl
     || s.customFramePng || s.customFrameDataUrl || null;
   return {
-    layoutId, aspectRatio, frame, frameId: frame.id || frameId, custom, slots,
+    layoutId, aspectRatio, frameId: frame.id || frameId, custom, slots,
+    frame: s.frameColor ? { ...frame, customColorOverride: s.frameColor } : frame,
+    frameColor: s.frameColor || '',
     filter: { id: presetId, presetId, adjustments: adj, adj },
     date: readFlag(s, opts, ['dateStamp', 'showDateStamp', 'showDate']),
     mark: readFlag(s, opts, ['watermark', 'showWatermark'])
@@ -172,8 +175,8 @@ async function loadPhotos(slots) {
 
 function drawBackground(ctx, w, h, frame) {
   ctx.save();
-  ctx.fillStyle = frame.background || frame.bgColor || frame.color || '#ffffff';
-  if (typeof ctx.fillStyle === 'string') ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = frame.customColorOverride || (typeof frame.background === 'string' ? frame.background : frame.background?.color) || frame.bgColor || '#ffffff';
+  ctx.fillRect(0, 0, w, h);
   if (Frames.drawFrameBackground) Frames.drawFrameBackground(ctx, w, h, frame);
   ctx.restore();
 }
@@ -286,10 +289,10 @@ function drawObject(ctx, o, g) {
   ctx.lineJoin = 'round';
   m.lines.forEach((line, i) => {
     const y = (i - (m.lines.length - 1) / 2) * m.px * 1.22;
-    const outline = (o.outlineWidth || 0) * m.unit;
+    const outline = (o.outlineWidth ?? o.strokeWidth ?? 0) * m.unit;
     setShadow(o.shadow && !o.bgPillColor);
     if (outline > 0) {
-      ctx.strokeStyle = o.outlineColor || '#000000';
+      ctx.strokeStyle = o.outlineColor ?? o.strokeColor ?? '#000000';
       ctx.lineWidth = outline * 2;
       ctx.strokeText(line, x, y);
       setShadow(false);
@@ -350,8 +353,14 @@ function drawTopLayers(ctx, g, extraStroke) {
   objects().forEach((o) => drawObject(ctx, o, g));
   const all = extraStroke ? [...strokes(), extraStroke] : strokes();
   if (!all.length) return;
-  const off = makeCanvas(ctx.canvas.width, ctx.canvas.height);
+  const off = doodleBuffer || (doodleBuffer = makeCanvas(1, 1));
+  if (off.width !== ctx.canvas.width || off.height !== ctx.canvas.height) {
+    off.width = ctx.canvas.width;
+    off.height = ctx.canvas.height;
+  }
   const dctx = off.getContext('2d');
+  dctx.setTransform(1, 0, 0, 1, 0, 0);
+  dctx.clearRect(0, 0, off.width, off.height);
   dctx.setTransform(ctx.getTransform());
   all.forEach((s) => drawStroke(dctx, s, g));
   ctx.save();
@@ -365,6 +374,7 @@ function fitPreview(g) {
   const parent = canvas.parentElement;
   let maxW = 360;
   if (parent && parent.clientWidth) {
+    if (parent.style.width !== '100%') parent.style.width = '100%';
     const cs = getComputedStyle(parent);
     maxW = parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     lastParentWidth = parent.clientWidth;
@@ -464,7 +474,7 @@ export async function refreshEditorCanvas() {
       const src = typeof s === 'string' ? s : s && (s.dataUrl || s.src || s.photo || s.url);
       return src ? `${src.length}:${src.slice(-40)}` : '-';
     });
-    const key = JSON.stringify([cfg.layoutId, cfg.aspectRatio, cfg.frameId, cfg.frame, cfg.custom && cfg.custom.length, cfg.filter, cfg.date, cfg.mark, photoKey, canvas.width, canvas.height]);
+    const key = JSON.stringify([cfg.layoutId, cfg.aspectRatio, cfg.frameId, cfg.frame, cfg.frameColor, cfg.custom && cfg.custom.length, cfg.filter, cfg.date, cfg.mark, photoKey, canvas.width, canvas.height]);
     wantedKey = key;
     await loadAllStickers();
     if (key !== baseKey) {
@@ -652,7 +662,6 @@ export function initEditorCanvas(canvasEl, interactionLayerEl) {
   const parent = canvas.parentElement;
   if (parent) {
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    parent.style.width = '100%';
   }
   if (layer.tagName === 'CANVAS') {
     uiCanvas = layer;

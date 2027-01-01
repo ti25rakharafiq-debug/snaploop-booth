@@ -23,7 +23,7 @@ function equal(a, b) {
 
 const state = {
   theme: APP_CONFIG.defaultTheme, lang: APP_CONFIG.defaultLang, screen: "landing",
-  layoutId: APP_CONFIG.defaultLayout, frameId: "none", frameColor: "#ffffff",
+  layoutId: APP_CONFIG.defaultLayout, frameId: "none", frameColor: "",
   customFrameDataUrl: null, customFrameName: "", filterId: "normal", filterAdjustments: {},
   aspectId: APP_CONFIG.defaultAspect, timerSec: APP_CONFIG.defaultTimerSec,
   burstMode: false, mirror: true, flashColor: APP_CONFIG.defaultFlashColor,
@@ -54,6 +54,9 @@ export function getState() {
   const out = {};
   for (const key of Object.keys(state)) out[key] = clone(state[key]);
   out.slots = getSlots();
+  out.aspectRatio = out.aspectId;
+  out.adjustments = out.filterAdjustments;
+  out.selectedSlot = out.selectedSlotIndex;
   return out;
 }
 
@@ -132,7 +135,10 @@ function revokeBlob(url) {
 export function setState(partial) {
   if (!partial || typeof partial !== "object") return getState();
   const changes = {};
-  for (const [key, raw] of Object.entries(partial)) {
+  const ALIASES = { aspectRatio: "aspectId", adjustments: "filterAdjustments", selectedSlot: "selectedSlotIndex" };
+  const input = {};
+  for (const [key, raw] of Object.entries(partial)) input[ALIASES[key] || key] = raw;
+  for (const [key, raw] of Object.entries(input)) {
     if (!Object.prototype.hasOwnProperty.call(sanitize, key)) continue;
     const value = sanitize[key](raw);
     if (value !== undefined && !equal(value, state[key])) changes[key] = value;
@@ -147,8 +153,9 @@ export function setState(partial) {
   const tracked = keys.filter((k) => HISTORY_KEYS.includes(k));
   if (tracked.length) {
     let tag = null;
-    if (tracked.length === 1 && tracked[0] === "filterAdjustments") tag = `adjust:${Object.keys(partial.filterAdjustments).join()}`;
+    if (tracked.length === 1 && tracked[0] === "filterAdjustments") tag = `adjust:${Object.keys(input.filterAdjustments).join()}`;
     if (tracked.length === 1 && tracked[0] === "doodleStrokes") tag = `doodle:${changes.doodleStrokes.length}`;
+    if (tracked.length === 1 && tracked[0] === "frameColor") tag = "frameColor";
     beforeMutation(tag);
   }
   if ("lastLiveVideoBlobUrl" in changes) revokeBlob(state.lastLiveVideoBlobUrl);
@@ -253,12 +260,18 @@ export function resetSession() {
   redoStack = [];
   lastTag = null;
   Object.assign(state, {
-    overlays: [], doodleStrokes: [], selectedOverlayId: null,
+    overlays: [], doodleStrokes: [], selectedOverlayId: null, frameColor: "",
     selectedSlotIndex: 0, lastLiveVideoBlobUrl: null
   });
-  notify(["slots", "overlays", "doodleStrokes", "selectedOverlayId", "selectedSlotIndex", "lastLiveVideoBlobUrl"]);
+  notify(["slots", "frameColor", "overlays", "doodleStrokes", "selectedOverlayId", "selectedSlotIndex", "lastLiveVideoBlobUrl"]);
 }
 
 export function subscribe(listener) {
-  return on("state:changed", ({ state: snap, keys }) => listener(snap, keys));
+  if (typeof listener !== "function") return () => {};
+  let depth = 0;
+  return on("state:changed", ({ state: snap, keys }) => {
+    if (depth > 3) return; // cegah rekursi tak berujung
+    depth += 1;
+    try { listener(snap, keys); } finally { depth -= 1; }
+  });
 }
