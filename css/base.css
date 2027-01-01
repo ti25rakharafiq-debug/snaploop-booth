@@ -362,3 +362,24 @@ button.pb-pill { min-height: var(--tap); }
     max-height: 100% !important;
   }
 }
+/* SL4-v1.2 */
+:is(.option-grid, .filter-grid, .frame-grid) > button,
+:is(.option-grid, .filter-grid, .frame-grid) .chip {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  text-align: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: var(--sp-1);
+  border-radius: var(--radius-md);
+}
+:is(.option-grid, .filter-grid, .frame-grid) > button > * { min-width: 0; max-width: 100%; }
+.chip-row > .chip { white-space: nowrap; }
+
+#modal-gate { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (hover: hover) and (pointer: fine) {
+  #modal-gate { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+}
