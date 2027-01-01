@@ -1,5 +1,6 @@
 /**
  * SnapLoop Booth - preferensi dan riwayat offline (Layer 1).
+ * Preferensi selalu SYNC (localStorage), aman dipakai dengan atau tanpa await.
  */
 import { APP_CONFIG, LIMITS } from './config.js';
 import { emit } from './events.js';
@@ -10,6 +11,8 @@ const LANGS = ['id', 'en'];
 const DB_NAME = 'pb_offline_db';
 const DB_VERSION = 1;
 const STORE = 'sessions';
+const FALLBACK_KEY = 'pb_history_fallback';
+const FALLBACK_MAX = 3;
 const DEFAULT_MAX = 20;
 
 const memoryPrefs = new Map();
@@ -18,11 +21,13 @@ let dbPromise = null;
 let lastId = 0;
 
 function readItem(key) {
+  // Nilai di memori lebih baru: hanya terisi bila penulisan terakhir gagal.
+  if (memoryPrefs.has(key)) return memoryPrefs.get(key);
   try {
-    const value = localStorage.getItem(key);
-    if (value !== null) return value;
-  } catch (_) { /* diblokir */ }
-  return memoryPrefs.has(key) ? memoryPrefs.get(key) : null;
+    return localStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
 }
 
 function writeItem(key, value) {
@@ -46,24 +51,29 @@ function parseSettings(raw) {
 export function loadPreferences() {
   const theme = readItem(KEYS.theme);
   const lang = readItem(KEYS.lang);
+  const settings = parseSettings(readItem(KEYS.settings));
   return {
+    ...settings, // layoutId, aspect, audio, dll. dibaca app.js di level atas
     theme: THEMES.includes(theme) ? theme : 'cute',
     lang: LANGS.includes(lang) ? lang : 'id',
-    settings: parseSettings(readItem(KEYS.settings))
+    settings
   };
 }
 
 export function savePreferences(prefs) {
   if (!prefs || typeof prefs !== 'object') return loadPreferences();
-  if (THEMES.includes(prefs.theme)) writeItem(KEYS.theme, prefs.theme);
-  if (LANGS.includes(prefs.lang)) writeItem(KEYS.lang, prefs.lang);
-  if (prefs.settings && typeof prefs.settings === 'object') {
-    const merged = { ...parseSettings(readItem(KEYS.settings)), ...prefs.settings };
-    try {
-      writeItem(KEYS.settings, JSON.stringify(merged));
-    } catch (err) {
-      console.warn('[storage] settings tidak bisa disimpan', err);
-    }
+  const { theme, lang, settings, ...extra } = prefs;
+  if (THEMES.includes(theme)) writeItem(KEYS.theme, theme);
+  if (LANGS.includes(lang)) writeItem(KEYS.lang, lang);
+  const merged = {
+    ...parseSettings(readItem(KEYS.settings)),
+    ...(settings && typeof settings === 'object' ? settings : {}),
+    ...extra
+  };
+  try {
+    writeItem(KEYS.settings, JSON.stringify(merged));
+  } catch (err) {
+    console.warn('[storage] settings tidak bisa disimpan', err);
   }
   return loadPreferences();
 }
@@ -123,6 +133,27 @@ async function withStore(mode, work) {
 const newestFirst = (a, b) =>
   (b.createdAt - a.createdAt) || (Number(b.id) - Number(a.id));
 
+/* Cadangan ringan di localStorage; kurangi isinya bila kuota penuh. */
+function persistFallback() {
+  let rows = [...memorySessions.values()].sort(newestFirst).slice(0, FALLBACK_MAX);
+  try {
+    while (rows.length) {
+      try {
+        localStorage.setItem(FALLBACK_KEY, JSON.stringify(rows));
+        return;
+      } catch (_) {
+        rows = rows.slice(0, -1);
+      }
+    }
+    localStorage.removeItem(FALLBACK_KEY);
+  } catch (_) { /* cukup di memori */ }
+}
+
+try {
+  const rows = JSON.parse(localStorage.getItem(FALLBACK_KEY) || '[]');
+  rows.forEach((row) => { if (row && row.id !== undefined) memorySessions.set(row.id, row); });
+} catch (_) { /* abaikan data rusak / diblokir */ }
+
 function trimMemory() {
   [...memorySessions.values()]
     .sort(newestFirst)
@@ -136,6 +167,7 @@ export async function saveSessionHistory(record) {
   const entry = { ...record };
   entry.id = entry.id ?? lastId;
   entry.createdAt = entry.createdAt ?? now;
+  entry.image = entry.image ?? entry.thumbnail;
   try {
     await withStore('readwrite', (store) => {
       store.put(entry);
@@ -146,12 +178,13 @@ export async function saveSessionHistory(record) {
           .forEach((old) => store.delete(old.id));
       };
     });
-    memorySessions.delete(entry.id);
+    if (memorySessions.delete(entry.id)) persistFallback();
   } catch (err) {
-    console.warn('[storage] riwayat disimpan sementara di memori', err);
+    console.warn('[storage] riwayat disimpan di cadangan', err);
     memorySessions.set(entry.id, entry);
     trimMemory();
-    emit('toast:show', { key: 'toast.error', type: 'warn' });
+    persistFallback();
+    emit('toast:show', { message: 'Riwayat disimpan sementara / History saved temporarily', type: 'info' });
   }
   return entry;
 }
@@ -169,16 +202,20 @@ export async function listSessionHistory() {
   return [...merged.values()].sort(newestFirst).slice(0, maxItems());
 }
 
-/* id dari atribut data-* berupa string angka. */
-const normalizeId = (id) =>
-  typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
+/* id bisa tersimpan sebagai string (app.js) atau angka: hapus dua bentuknya. */
+const idForms = (id) => {
+  if (typeof id === 'number') return [id, String(id)];
+  if (typeof id === 'string' && /^\d+$/.test(id)) return [id, Number(id)];
+  return [id];
+};
 
 export async function deleteSessionHistory(id) {
-  const key = normalizeId(id);
-  if (key === undefined || key === null) return false;
-  const inMemory = memorySessions.delete(key);
+  if (id === undefined || id === null || id === '') return false;
+  const keys = idForms(id);
+  const inMemory = keys.map((key) => memorySessions.delete(key)).includes(true);
+  if (inMemory) persistFallback();
   try {
-    await withStore('readwrite', (store) => { store.delete(key); });
+    await withStore('readwrite', (store) => { keys.forEach((key) => store.delete(key)); });
     return true;
   } catch (_) {
     return inMemory;
@@ -187,6 +224,7 @@ export async function deleteSessionHistory(id) {
 
 export async function clearSessionHistory() {
   memorySessions.clear();
+  persistFallback();
   try {
     await withStore('readwrite', (store) => { store.clear(); });
   } catch (_) {

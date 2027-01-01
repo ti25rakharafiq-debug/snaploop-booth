@@ -49,7 +49,7 @@ const ENTRIES = {
   'gate.good': ['Sip!', 'Nice!'],
   'gate.passed': ['Berhasil, ayo foto!', 'All set, let’s shoot!'],
   'gate.wrong': ['Ups, coba lagi ya', 'Oops, try again'],
-  'gate.tooFast': ['Pelan-pelan ya', 'A bit slower'],
+  'gate.tooFast': ['Terlalu cepat, coba lagi', 'Too fast, try again'],
   'gate.option': ['Pilihan {n}', 'Option {n}'],
   'shape.circle': ['lingkaran', 'circle'],
   'shape.square': ['kotak', 'square'],
@@ -250,7 +250,67 @@ const ENTRIES = {
   'toast.fullscreenUnsupported': ['Layar penuh tidak tersedia', 'Fullscreen unavailable'],
   'toast.offline': ['Kamu offline', 'You’re offline'],
   'toast.online': ['Online lagi', 'Back online'],
-  'toast.error': ['Terjadi kesalahan', 'Something went wrong']
+  'toast.error': ['Terjadi kesalahan', 'Something went wrong'],
+
+  /* --- v1.1: audit index.html, config.js, dan gate 3 tahap --- */
+  'common.language': ['Ganti bahasa', 'Change language'],
+  'common.theme': ['Ganti tema', 'Change theme'],
+  'landing.mockup': ['Contoh strip foto', 'Sample photo strip'],
+  'badge.hd': ['HD', 'HD'],
+  'badge.multiframe': ['Multi-Frame', 'Multi-Frame'],
+  'badge.thermal': ['Thermal', 'Thermal'],
+  'badge.offline': ['Offline PWA', 'Offline PWA'],
+  'badge.nologin': ['Tanpa Login', 'No Login'],
+  'booth.title': ['Booth kamera', 'Camera booth'],
+  'booth.device': ['Kamera', 'Camera'],
+  'booth.custom': ['Atur', 'Custom'],
+  'booth.flash': ['Flash', 'Flash'],
+  'booth.fullscreen': ['Layar penuh', 'Fullscreen'],
+  'booth.slots': ['Hasil jepretan', 'Captured shots'],
+  'booth.actions': ['Aksi kamera', 'Camera actions'],
+  'booth.upload': ['Unggah dari galeri', 'Upload from gallery'],
+  'booth.switch': ['Ganti kamera', 'Switch camera'],
+  'booth.toEditor': ['Lanjut ke editor', 'Go to editor'],
+  'camera.permission': ['Izinkan akses kamera untuk mulai berfoto.', 'Allow camera access to start shooting.'],
+  'camera.retry': ['Coba Lagi', 'Try Again'],
+  'editor.back': ['Kembali ke kamera', 'Back to camera'],
+  'editor.preview': ['Pratinjau hasil', 'Result preview'],
+  'editor.tools': ['Alat edit', 'Editing tools'],
+  'adjust.brightness': ['Kecerahan', 'Brightness'],
+  'adjust.contrast': ['Kontras', 'Contrast'],
+  'adjust.saturation': ['Saturasi', 'Saturation'],
+  'layer.forward': ['Bawa ke depan', 'Bring forward'],
+  'layer.backward': ['Kirim ke belakang', 'Send backward'],
+  'layer.delete': ['Hapus lapisan', 'Delete layer'],
+  'text.content': ['Teks', 'Text'],
+  'text.color': ['Warna', 'Color'],
+  'text.size': ['Ukuran', 'Size'],
+  'doodle.color': ['Warna', 'Color'],
+  'export.save': ['Simpan Riwayat', 'Save to History'],
+  'export.print': ['Cetak', 'Print'],
+  'thermal.mode': ['Mode Thermal', 'Thermal mode'],
+  'pwa.message': ['Pasang SnapLoop agar bisa dipakai offline.', 'Install SnapLoop to use it offline.'],
+  'flash.mint': ['Mint', 'Mint'],
+  'flash.off': ['Mati', 'Off'],
+
+  'gate.pickMatch': ['Pilih yang bentuk dan warnanya sama', 'Pick the same shape and color'],
+  'gate.pickOdd': ['Pilih yang berbeda', 'Pick the different one'],
+  'gate.calc': ['Hitung: {expr} = ?', 'Solve: {expr} = ?'],
+  'gate.sequence': ['Angka yang hilang: {list}, ?', 'Missing number: {list}, ?'],
+  'gate.order': ['Urutkan dari kecil ke besar', 'Tap from smallest to largest'],
+  'gate.hold': ['Tahan tombol sebentar', 'Press and hold the button'],
+  'gate.holdButton': ['Tahan di sini', 'Hold here'],
+  'gate.holding': ['Tahan…', 'Holding…'],
+  'gate.wait': ['Tunggu {sec} detik', 'Wait {sec} seconds'],
+  'color.red': ['merah', 'red'],
+  'color.blue': ['biru', 'blue'],
+  'color.green': ['hijau', 'green'],
+  'color.orange': ['oranye', 'orange'],
+  'gate.shapeColor': ['{shape} {color}', '{color} {shape}'],
+  'arrow.up': ['panah ke atas', 'arrow up'],
+  'arrow.right': ['panah ke kanan', 'arrow right'],
+  'arrow.down': ['panah ke bawah', 'arrow down'],
+  'arrow.left': ['panah ke kiri', 'arrow left'],
 };
 
 const DICT = { id: {}, en: {} };
@@ -279,7 +339,7 @@ export function getLang() {
 }
 
 export function t(key, params) {
-  if (!has(key)) return String(key);
+  if (!has(key)) return String(params?.defaultValue ?? key);
   const text = DICT[currentLang][key];
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (match, name) =>
@@ -311,7 +371,8 @@ const BINDINGS = [
   ['data-i18n', (el, v) => setText(el, v)],
   ['data-i18n-title', (el, v) => el.setAttribute('title', v)],
   ['data-i18n-placeholder', (el, v) => el.setAttribute('placeholder', v)],
-  ['data-i18n-aria', (el, v) => el.setAttribute('aria-label', v)]
+  ['data-i18n-aria', (el, v) => el.setAttribute('aria-label', v)],
+  ['data-i18n-aria-label', (el, v) => el.setAttribute('aria-label', v)]
 ];
 
 export function applyDomTranslations(rootEl) {

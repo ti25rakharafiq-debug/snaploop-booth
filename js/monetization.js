@@ -13,7 +13,7 @@ export const MONETIZATION_CONFIG = Object.freeze({
 });
 
 export function canSaveFree() {
-  return MONETIZATION_CONFIG.enabled === false;
+  return true; // gratis 100%: export tidak pernah diblokir
 }
 
 export function getPricingPlans() {
