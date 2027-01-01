@@ -374,7 +374,7 @@ const ENTRIES = {
   'tpl.density.maximal': ['Ramai', 'Maximal'],
   'tpl.loadMore': ['Muat lagi', 'Load more'],
   'tpl.empty': ['Template tidak ditemukan', 'No templates found'],
-  'tpl.applied': ['Template diterapkan!', 'Template applied!'],
+  'tpl.applied': ['Diterapkan: {name}', 'Applied: {name}'],
   'tpl.cleared': ['Stiker template dihapus', 'Template stickers cleared'],
   'tpl.savedFav': ['Disimpan ke favorit', 'Saved to favorites'],
   'tpl.removedFav': ['Dihapus dari favorit', 'Removed from favorites'],
@@ -382,7 +382,28 @@ const ENTRIES = {
   'tpl.combo.stickers': ['Tema Stiker', 'Sticker Theme'],
   'tpl.combo.formation': ['Formasi', 'Formation'],
   'tpl.combo.create': ['Buat & Pakai', 'Create & Apply'],
-  'tpl.combo.save': ['Simpan Favorit', 'Save Favorite']
+  'tpl.combo.save': ['Simpan Favorit', 'Save Favorite'],
+
+  /* --- v1.4: ukuran & posisi stiker --- */
+  'tpl.size': ['Ukuran', 'Size'],
+  'tpl.size.small': ['Kecil', 'Small'],
+  'tpl.size.medium': ['Sedang', 'Medium'],
+  'tpl.size.large': ['Besar', 'Large'],
+  'tpl.placement': ['Posisi', 'Position'],
+  'tpl.placement.border': ['Pinggir', 'Border'],
+  'tpl.placement.mixed': ['Campur', 'Mixed'],
+  'tpl.placement.center': ['Bebas', 'Bold'],
+  'tpl.densityLabel': ['Jumlah', 'Count'],
+  'tpl.sizeLabel': ['Ukuran', 'Size'],
+  'tpl.placementLabel': ['Posisi', 'Position'],
+  'tpl.variant': ['↻ Variasi', '↻ Variation'],
+  'tpl.withText': ['Teks/Cap', 'Text/Stamp'],
+  'tpl.followFilter': ['Ikut Filter', 'Use Filter'],
+  'tpl.needActive': ['Terapkan template dulu.', 'Apply a template first.'],
+  'tpl.failed': ['Template gagal diterapkan.', 'Could not apply template.'],
+  'tpl.favorite': ['Favorit', 'Favorite'],
+  'tpl.saved': ['★ Tersimpan', '★ Saved'],
+  'tpl.more': ['Muat lagi (+{n}) · sisa {rest}', 'Load more (+{n}) · {rest} left']
 };
 
 const DICT = { id: {}, en: {} };

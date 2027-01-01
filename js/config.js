@@ -4,10 +4,12 @@ const deepFreeze = (o) => {
 };
 
 export const APP_CONFIG = deepFreeze({
-  name: "SnapLoop Booth", version: "1.3.0", defaultTheme: "cute", defaultLang: "id",
+  name: "SnapLoop Booth", version: "1.4.0", defaultTheme: "cute", defaultLang: "id",
   defaultLayout: "strip-1x4", defaultAspect: "3:4", defaultTimerSec: 0,
   defaultFlashColor: "#ffffff", maxUploadMB: 20, maxHistoryItems: 12,
-  defaultFlashMode: "off", defaultFlashBrightness: 95, defaultFilterIntensity: 100
+  defaultFlashMode: "off", defaultFlashBrightness: 95, defaultFilterIntensity: 100,
+  defaultTemplateSize: "medium",
+  defaultTemplatePlacement: "mixed"
 });
 
 const layout = (id, slots, cols, rows, baseWidth, baseHeight, gap, paddingTop, paddingSide, paddingBottom, slotAspect, cornerRadius) => ({

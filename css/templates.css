@@ -1,4 +1,4 @@
-/* SnapLoop Booth v1.3 - panel Template. Scoped: #tab-template, #panel-template, .tpl-* */
+/* SnapLoop Booth v1.4 - panel Template. Scoped: #tab-template, #panel-template, .tpl-* */
 
 /* Tab (disamakan dengan css/editor.css) */
 #tab-template {
@@ -32,7 +32,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  max-height: 46vh;
+  max-height: 50vh;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -53,7 +53,7 @@
   gap: var(--sp-2);
 }
 @media (min-width: 768px) {
-  #panel-template { max-height: 40vh; }
+  #panel-template { max-height: 44vh; }
 }
 
 #panel-template > .tpl-root {
@@ -129,7 +129,7 @@
 #panel-template .tpl-cats::-webkit-scrollbar { display: none; }
 #panel-template .tpl-chip { flex: 0 0 auto; padding: 0 var(--sp-3); border-radius: var(--radius-full); white-space: nowrap; }
 
-#panel-template .tpl-opts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+#panel-template .tpl-opts { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
 #panel-template .tpl-seg { display: flex; flex: 1 1 100%; min-width: 0; }
 #panel-template .tpl-seg-btn { flex: 1 1 0; border-radius: 0; }
 #panel-template .tpl-seg-btn:first-child { border-radius: var(--radius-full) 0 0 var(--radius-full); }
@@ -142,11 +142,42 @@
   align-items: center;
   gap: var(--sp-2);
   width: auto;
-  min-height: var(--tap);
+  min-height: 38px;
+  margin: 0;
   font-size: var(--fs-xs);
   cursor: pointer;
 }
-#panel-template .tpl-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+#panel-template .tpl-toggle input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+
+/* v1.4: baris Jumlah / Ukuran / Posisi + toggle */
+#panel-template .tpl-opt-row,
+#panel-template .tpl-opt-toggles {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-width: 0;
+}
+#panel-template .tpl-opt-label {
+  flex: 0 0 54px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+#panel-template .tpl-seg-compact { display: flex; flex: 1 1 0; min-width: 0; }
+#panel-template .tpl-seg-compact .tpl-seg-btn {
+  min-height: 38px;
+  padding: 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+#panel-template .tpl-opt-toggles .tpl-toggle { min-width: 0; white-space: nowrap; }
 
 #panel-template .tpl-status,
 #panel-template .tpl-empty,
