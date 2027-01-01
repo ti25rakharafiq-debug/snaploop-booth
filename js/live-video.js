@@ -350,6 +350,7 @@ function createSlotRenderer(rect, item, pixelScale, filters, filterSpec) {
   const ctx = canvas.getContext('2d');
   const presetId = typeof filterSpec === 'string' ? filterSpec : (filterSpec?.presetId || filterSpec?.id || '');
   const adj = filterSpec?.adjustments || filterSpec?.adj || filters?.DEFAULT_ADJUSTMENTS;
+  const intensity = filterSpec?.intensity ?? 100;
   let last = null;
 
   return {
@@ -362,10 +363,10 @@ function createSlotRenderer(rect, item, pixelScale, filters, filterSpec) {
       try {
         const useManual = Boolean(filterSpec && filters?.applyFilterToCanvas);
         if (!useManual && filterSpec && filters?.buildCssFilterString && 'filter' in ctx) {
-          ctx.filter = filters.buildCssFilterString(presetId, adj) || 'none';
+          ctx.filter = filters.buildCssFilterString(presetId, adj, intensity) || 'none';
         }
         drawCover(ctx, source, 0, 0, canvas.width, canvas.height, 1);
-        if (useManual) filters.applyFilterToCanvas(ctx, canvas.width, canvas.height, presetId, adj);
+        if (useManual) filters.applyFilterToCanvas(ctx, canvas.width, canvas.height, presetId, adj, intensity);
       } catch (e) {
         console.warn('[live-video] filter gagal diterapkan', e);
       }
@@ -597,7 +598,8 @@ export async function exportLiveStripVideo(photosOrClips, frameSpec, filterSpec,
     const layoutId = opts.layoutId || frameSpec?.layoutId || inferLayoutId(raw.length);
     const geo = resolveGeometry(layouts, layoutId, { ...opts, frameSpec });
 
-    const maxSize = clamp(opts.maxSize, 480, 1920, 1280);
+    const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+    const maxSize = clamp(opts.maxSize, 480, 1920, android ? 960 : 1280);
     const scale = Math.min(1, maxSize / Math.max(geo.width, geo.height));
     canvas = document.createElement('canvas');
     canvas.width = even(geo.width * scale);
@@ -625,7 +627,7 @@ export async function exportLiveStripVideo(photosOrClips, frameSpec, filterSpec,
     }
 
     const durationMs = Math.round(clamp(opts.durationMs, 1000, 10000, 3500));
-    const fps = Math.round(clamp(opts.fps, 12, 30, 24));
+    const fps = Math.round(clamp(opts.fps, 12, 30, android ? 20 : 24));
     const paint = createPainter({
       ctx, canvas, geo, renderers, frames, frameSpec, customImg, watermark, durationMs,
       animated: filled.some((item) => item.frames.length > 1)
