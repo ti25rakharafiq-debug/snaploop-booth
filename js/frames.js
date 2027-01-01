@@ -68,6 +68,25 @@ export const FRAME_PRESETS = [
   make('event-gallery', 'Minimalist Gallery', 'Minimalist Gallery', 'event', solid('#f4f3f0'), { ink: '#1c1c1c', accent: '#1c1c1c', decor: 'gallery', caption: 'G A L L E R Y', captionFont: 'serif', slotRadius: 0, slotBorder: border('#1c1c1c', 2) })
 ];
 
+const SHORT_LABELS = {
+  'solid-white': 'Putih', 'solid-cream': 'Krem', 'solid-black': 'Hitam', 'solid-pink': 'Pink',
+  'solid-blue': 'Biru', 'solid-matcha': 'Matcha', 'solid-lavender': 'Lavender', 'solid-butter': 'Butter',
+  'solid-coral': 'Coral', 'grad-sunset': 'Senja', 'grad-cotton': 'Cotton', 'grad-aurora': 'Aurora',
+  'grad-neon': 'Neon', 'grad-rosegold': 'Rose Gold', 'grad-ocean': 'Laut', 'pattern-polkadot': 'Polka',
+  'pattern-gingham': 'Gingham', 'pattern-checker': 'Y2K', 'pattern-retro': 'Retro', 'pattern-starry': 'Malam',
+  'pattern-confetti': 'Confetti', 'pattern-cloud': 'Langit', 'pattern-news': 'Koran', 'pattern-film': '35mm',
+  'event-polaroid': 'Polaroid', 'event-birthday': 'Ultah', 'event-gridpaper': 'Grid', 'event-gallery': 'Galeri'
+};
+
+function swatchOf(frame) {
+  return { bg: frame.previewColor, border: frame.slotBorder?.color || frame.ink, accent: frame.accent };
+}
+
+FRAME_PRESETS.forEach((frame) => {
+  frame.shortLabel = SHORT_LABELS[frame.id];
+  frame.swatch = swatchOf(frame);
+});
+
 const customRegistry = new Map();
 let customCounter = 0;
 
@@ -141,6 +160,8 @@ export function registerCustomFramePng(dataUrl, name) {
     Object.defineProperty(frame, 'image', { value: img });
     Object.defineProperty(frame, 'loaded', { value: loaded });
   }
+  frame.shortLabel = 'Custom';
+  frame.swatch = swatchOf(frame);
   customRegistry.set(frame.id, frame);
   return frame;
 }

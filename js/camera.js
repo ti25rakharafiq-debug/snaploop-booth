@@ -14,6 +14,27 @@ let aspectId = "3:4";
 let requestId = 0;
 let listening = false;
 let cancelPlayRetry = null;
+let resumeTimer = null;
+let ctxFilterSupport = null;
+const isAndroid = () => /Android/i.test(navigator.userAgent || "");
+
+function supportsCtxFilter() {
+  if (ctxFilterSupport !== null) return ctxFilterSupport;
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 1;
+    const x = c.getContext("2d");
+    x.filter = "brightness(0)";
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, 1, 1);
+    const d = x.getImageData(0, 0, 1, 1).data;
+    ctxFilterSupport = d[3] > 0 && d[0] < 10;
+    c.width = c.height = 0;
+  } catch (err) {
+    ctxFilterSupport = false;
+  }
+  return ctxFilterSupport;
+}
 const mirrorPref = { user: true, environment: false };
 
 const MESSAGES = {
@@ -48,6 +69,7 @@ function parseRatio(id) {
 }
 
 function releaseStream() {
+  clearTimeout(resumeTimer);
   if (stream) {
     stream.getTracks().forEach((track) => {
       track.onended = null;
@@ -63,10 +85,14 @@ function buildAttempts(options, wanted) {
   const ratio = parseRatio(pickAspect(options));
   /* Ukuran ideal dinyatakan dalam orientasi sensor (landscape); crop akhir mengikuti rasio target. */
   const long = ratio.value === 1 ? 4 / 3 : Math.max(ratio.value, 1 / ratio.value);
+  const android = isAndroid();
+  const base = android || wanted === "user" ? 1280 : 1920;
+  const width = android ? Math.min(options.width || base, 1280) : options.width || base;
   const size = {
-    width: { ideal: options.width || 1920 },
-    height: { ideal: options.height || Math.round(1920 / long) }
+    width: { ideal: width },
+    height: { ideal: android ? Math.round(width / long) : options.height || Math.round(width / long) }
   };
+  if (android) size.frameRate = { ideal: 30, max: 30 };
   const source = options.deviceId
     ? { deviceId: { exact: options.deviceId } }
     : { facingMode: { ideal: wanted } };
@@ -150,7 +176,16 @@ function handleResume() {
   if (!booth || booth.hidden || booth.classList.contains("hidden")) return;
   const track = getActiveTrack();
   if (!track || track.readyState === "ended") startCamera(video, lastOptions).catch(() => {});
-  else safePlay(video);
+  else if (video.paused || video.readyState < 2 || !video.videoWidth) {
+    const el = video;
+    const current = stream;
+    clearTimeout(resumeTimer);
+    safePlay(el);
+    resumeTimer = setTimeout(() => {
+      if (stream !== current || document.visibilityState !== "visible") return;
+      if (el.readyState < 2 || !el.videoWidth) startCamera(el, lastOptions).catch(() => {});
+    }, 1200);
+  }
 }
 
 function toggleListeners(on) {
@@ -310,7 +345,9 @@ export function captureVideoFrame(videoEl, options = {}) {
   if (vw / vh > ratio.value) sw = vh * ratio.value;
   else sh = vw / ratio.value;
 
-  const maxDimension = Number(options.maxDimension) || MAX_SIDE;
+  const maxDimension = isAndroid()
+    ? Math.min(Number(options.maxDimension) || 1600, 1600)
+    : Number(options.maxDimension) || MAX_SIDE;
   /* kelipatan bulat agar rasio keluaran persis */
   const unit = Math.max(1, Math.floor(Math.min(sw / ratio.w, sh / ratio.h, maxDimension / Math.max(ratio.w, ratio.h))));
   const width = ratio.w * unit;
@@ -328,7 +365,7 @@ export function captureVideoFrame(videoEl, options = {}) {
     ctx.scale(-1, 1);
   }
   let filterApplied = false;
-  if (options.filterCss && options.filterCss !== "none" && typeof ctx.filter === "string") {
+  if (options.filterCss && options.filterCss !== "none" && supportsCtxFilter()) {
     ctx.filter = options.filterCss;
     filterApplied = true;
   }

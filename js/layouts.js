@@ -22,6 +22,11 @@ function configPreset(id) {
   return presets[id] || Object.values(presets).find((p) => p && p.id === id) || {};
 }
 
+const SHORT_LABELS = {
+  single: '1', 'strip-1x2': '1x2', 'strip-1x3': '1x3', 'strip-1x4': '1x4',
+  'grid-2x2': '2x2', 'grid-2x3': '2x3', 'polaroid-1': 'Polaroid', 'strip-3x1-wide': 'Wide 3'
+};
+
 function toLayout(spec) {
   const count = spec.cols * spec.rows;
   return {
@@ -29,6 +34,8 @@ function toLayout(spec) {
     id: spec.id,
     name: spec.name,
     nameEn: spec.nameEn,
+    label: SHORT_LABELS[spec.id],
+    shortLabel: SHORT_LABELS[spec.id],
     names: { id: spec.name, en: spec.nameEn },
     cols: spec.cols,
     rows: spec.rows,
@@ -224,7 +231,7 @@ function drawPhoto(ctx, source, rect, filterSpec) {
     const presetId = typeof filterSpec === 'string' ? filterSpec : (filterSpec.presetId || filterSpec.id);
     const adjustments = { ...(FILTERS.DEFAULT_ADJUSTMENTS || {}), ...(filterSpec.adjustments || filterSpec.adj || {}) };
     try {
-      FILTERS.applyFilterToCanvas(bctx, w, h, presetId, adjustments);
+      FILTERS.applyFilterToCanvas(bctx, w, h, presetId, adjustments, filterSpec.intensity ?? 100);
     } catch (error) {
       console.warn('[layouts] filter dilewati:', error);
     }
