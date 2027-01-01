@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#ff7eb6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SnapLoop">
   <meta name="description" content="SnapLoop Booth: photobooth web gratis, bisa offline, tanpa login.">
   <title>SnapLoop Booth</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -137,7 +138,7 @@
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="booth.device">Kamera</span>
       <select id="select-camera-device"></select></label>
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span data-i18n="booth.aspect">Rasio</span>
-      <select id="select-aspect"><option value="1:1">1:1</option><option value="4:3" selected>4:3</option><option value="3:4">3:4</option><option value="9:16">9:16</option><option value="16:9">16:9</option></select></label>
+      <select id="select-aspect"><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="3:4" selected>3:4</option><option value="9:16">9:16</option><option value="16:9">16:9</option></select></label>
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span data-i18n="booth.layout">Tata Letak</span>
       <select id="select-layout">
         <option value="single">1</option><option value="strip-1x2">Strip 1x2</option><option value="strip-1x3">Strip 1x3</option><option value="strip-1x4" selected>Strip 1x4</option>
@@ -147,7 +148,7 @@
       <select id="select-timer"><option value="0">0s</option><option value="3" selected>3s</option><option value="5">5s</option><option value="10">10s</option><option value="custom" data-i18n="booth.custom">Atur</option></select></label>
     <input type="number" id="input-timer-custom" class="hidden" min="1" max="60" step="1" value="7" inputmode="numeric" aria-label="Timer kustom (detik)" data-i18n-aria-label="booth.timerCustom">
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg><span data-i18n="booth.flash">Flash</span>
-      <select id="select-flash-color"><option value="off" data-i18n="flash.off">Mati</option><option value="#ffffff" selected data-i18n="flash.white">Putih</option><option value="#ffe2b8" data-i18n="flash.warm">Hangat</option><option value="#ffd1e8" data-i18n="flash.pink">Pink</option><option value="#cfe6ff" data-i18n="flash.cool">Sejuk</option></select></label>
+      <select id="select-flash-color"><option value="none" data-i18n="flash.off">Mati</option><option value="#ffffff" selected data-i18n="flash.white">Putih</option><option value="#fff1d0" data-i18n="flash.warm">Hangat</option><option value="#ffd6e7" data-i18n="flash.pink">Pink</option><option value="#dff4ff" data-i18n="flash.cool">Sejuk</option><option value="#dcfff0" data-i18n="flash.mint">Mint</option></select></label>
     <button type="button" id="btn-toggle-burst" class="toggle-btn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-burst"/></svg><span data-i18n="booth.burst">Burst</span></button>
     <button type="button" id="btn-toggle-live-video" class="toggle-btn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg><span data-i18n="booth.live">Live</span></button>
   </div>
@@ -173,7 +174,7 @@
     <button type="button" id="btn-undo" class="icon-btn" aria-label="Urungkan" data-i18n-aria-label="editor.undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
     <button type="button" id="btn-redo" class="icon-btn" aria-label="Ulangi" data-i18n-aria-label="editor.redo"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
     <button type="button" id="btn-retake-slot" class="icon-btn" aria-label="Foto ulang slot" data-i18n-aria-label="editor.retakeSlot"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></button>
-    <button type="button" class="icon-btn" data-action="open-history" aria-controls="history-drawer" aria-label="Riwayat" data-i18n-aria-label="history.title"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
+    <button type="button" id="btn-open-history-editor" class="icon-btn" data-action="open-history" aria-controls="history-drawer" aria-label="Riwayat" data-i18n-aria-label="history.title"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
   </header>
 
   <div class="editor-stage">
@@ -184,6 +185,7 @@
     <video id="live-video-preview" controls playsinline muted class="hidden"></video>
   </div>
 
+  <div class="editor-side">
   <div class="editor-panels">
     <div id="panel-layout" class="panel" role="tabpanel" aria-labelledby="tab-layout">
       <div id="layout-options" class="option-grid"></div>
@@ -197,9 +199,10 @@
 
     <div id="panel-filter" class="panel hidden" role="tabpanel" aria-labelledby="tab-filter">
       <div id="filter-options" class="option-grid"></div>
-      <label class="control"><span data-i18n="adjust.brightness">Kecerahan</span><input type="range" data-adjust="brightness" min="50" max="150" value="100"></label>
-      <label class="control"><span data-i18n="adjust.contrast">Kontras</span><input type="range" data-adjust="contrast" min="50" max="150" value="100"></label>
-      <label class="control"><span data-i18n="adjust.saturation">Saturasi</span><input type="range" data-adjust="saturation" min="0" max="200" value="100"></label>
+      <!-- Slider dalam persen: 100 = normal. Samakan dengan js/filters.js bila skalanya berubah. -->
+      <label class="control adjust-percent"><span data-i18n="adjust.brightness">Kecerahan</span><input type="range" data-adjust="brightness" min="50" max="150" value="100"></label>
+      <label class="control adjust-percent"><span data-i18n="adjust.contrast">Kontras</span><input type="range" data-adjust="contrast" min="50" max="150" value="100"></label>
+      <label class="control adjust-percent"><span data-i18n="adjust.saturation">Saturasi</span><input type="range" data-adjust="saturation" min="0" max="200" value="100"></label>
     </div>
 
     <div id="panel-sticker" class="panel hidden" role="tabpanel" aria-labelledby="tab-sticker">
@@ -245,7 +248,7 @@
         <button type="button" id="btn-save-history" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg><span data-i18n="export.save">Simpan Riwayat</span></button>
       </div>
       <label class="control"><span data-i18n="thermal.width">Lebar Thermal</span>
-        <select id="select-thermal-width"><option value="58" selected>58 mm</option><option value="80">80 mm</option></select></label>
+        <select id="select-thermal-width"><option value="384" selected>58 mm</option><option value="576">80 mm</option></select></label>
       <label class="control"><span data-i18n="thermal.mode">Mode Thermal</span>
         <select id="select-thermal-mode"><option value="floyd-steinberg">Floyd-Steinberg</option><option value="atkinson">Atkinson</option><option value="threshold">Threshold</option></select></label>
       <button type="button" id="btn-export-thermal" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-thermal"/></svg><span data-i18n="export.thermal">Ekspor Thermal</span></button>
@@ -253,14 +256,15 @@
   </div>
 
   <nav class="tab-bar" role="tablist" aria-label="Alat edit" data-i18n-aria-label="editor.tools">
-    <button type="button" id="tab-layout" class="tab active" role="tab" aria-selected="true" aria-controls="panel-layout" aria-label="Tata letak" data-i18n-aria-label="tab.layout"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg></button>
-    <button type="button" id="tab-frame" class="tab" role="tab" aria-selected="false" aria-controls="panel-frame" aria-label="Bingkai" data-i18n-aria-label="tab.frame"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg></button>
-    <button type="button" id="tab-filter" class="tab" role="tab" aria-selected="false" aria-controls="panel-filter" aria-label="Filter" data-i18n-aria-label="tab.filter"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg></button>
-    <button type="button" id="tab-sticker" class="tab" role="tab" aria-selected="false" aria-controls="panel-sticker" aria-label="Stiker" data-i18n-aria-label="tab.sticker"><svg class="icon" aria-hidden="true"><use href="#i-sticker"/></svg></button>
-    <button type="button" id="tab-text" class="tab" role="tab" aria-selected="false" aria-controls="panel-text" aria-label="Teks" data-i18n-aria-label="tab.text"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg></button>
-    <button type="button" id="tab-doodle" class="tab" role="tab" aria-selected="false" aria-controls="panel-doodle" aria-label="Coretan" data-i18n-aria-label="tab.doodle"><svg class="icon" aria-hidden="true"><use href="#i-doodle"/></svg></button>
-    <button type="button" id="tab-export" class="tab" role="tab" aria-selected="false" aria-controls="panel-export" aria-label="Ekspor" data-i18n-aria-label="tab.export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+    <button type="button" id="tab-layout" class="tab active" role="tab" aria-selected="true" aria-controls="panel-layout" aria-label="Tata letak" data-i18n-aria-label="tab.layout"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span data-i18n="tab.layout">Layout</span></button>
+    <button type="button" id="tab-frame" class="tab" role="tab" aria-selected="false" aria-controls="panel-frame" aria-label="Bingkai" data-i18n-aria-label="tab.frame"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span data-i18n="tab.frame">Bingkai</span></button>
+    <button type="button" id="tab-filter" class="tab" role="tab" aria-selected="false" aria-controls="panel-filter" aria-label="Filter" data-i18n-aria-label="tab.filter"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><span data-i18n="tab.filter">Filter</span></button>
+    <button type="button" id="tab-sticker" class="tab" role="tab" aria-selected="false" aria-controls="panel-sticker" aria-label="Stiker" data-i18n-aria-label="tab.sticker"><svg class="icon" aria-hidden="true"><use href="#i-sticker"/></svg><span data-i18n="tab.sticker">Stiker</span></button>
+    <button type="button" id="tab-text" class="tab" role="tab" aria-selected="false" aria-controls="panel-text" aria-label="Teks" data-i18n-aria-label="tab.text"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg><span data-i18n="tab.text">Teks</span></button>
+    <button type="button" id="tab-doodle" class="tab" role="tab" aria-selected="false" aria-controls="panel-doodle" aria-label="Coretan" data-i18n-aria-label="tab.doodle"><svg class="icon" aria-hidden="true"><use href="#i-doodle"/></svg><span data-i18n="tab.doodle">Coret</span></button>
+    <button type="button" id="tab-export" class="tab" role="tab" aria-selected="false" aria-controls="panel-export" aria-label="Ekspor" data-i18n-aria-label="tab.export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="tab.export">Ekspor</span></button>
   </nav>
+  </div>
 </section>
 
 <aside id="history-drawer" class="drawer hidden" role="dialog" aria-labelledby="history-title">

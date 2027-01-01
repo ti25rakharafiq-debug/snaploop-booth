@@ -1,6 +1,6 @@
 /* SnapLoop Booth - service worker. Naikkan CACHE_VERSION setiap rilis. */
 const CACHE_PREFIX = 'snaploop-booth-';
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v1.1.0';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -73,22 +73,41 @@ self.addEventListener('fetch', (event) => {
   const isPage = request.mode === 'navigate';
   if (!isPage && !STATIC_EXT.test(url.pathname)) return;
 
-  event.respondWith(staleWhileRevalidate(event, request, isPage));
+  event.respondWith(isPage ? networkFirst(request) : staleWhileRevalidate(event, request));
 });
 
-async function staleWhileRevalidate(event, request, isPage) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request, { ignoreSearch: isPage });
+async function save(cache, key, response) {
+  const cacheControl = response.headers.get('cache-control') || '';
+  if (!response.ok || response.type !== 'basic' || /no-store/i.test(cacheControl)) return;
+  try {
+    await cache.put(key, response.clone());
+  } catch (_) { /* kuota penuh */ }
+}
 
+// Halaman HTML: jaringan dulu supaya versi baru langsung tampil, cache saat offline.
+async function networkFirst(request) {
+  let cache;
+  try { cache = await caches.open(CACHE_NAME); } catch (_) { return fetch(request); }
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    // Buang query agar cache tidak menumpuk.
+    await save(cache, request.url.split('?')[0], response);
+    if (response.status < 500) return response;
+    return (await cache.match(request, { ignoreSearch: true })) || response;
+  } catch (_) {
+    return (await cache.match(request, { ignoreSearch: true }))
+      || (await cache.match('./index.html'))
+      || Response.error();
+  }
+}
+
+// Aset statis: sajikan cache, perbarui di belakang layar.
+async function staleWhileRevalidate(event, request) {
+  let cache;
+  try { cache = await caches.open(CACHE_NAME); } catch (_) { return fetch(request); }
+  const cached = await cache.match(request);
   const network = fetch(request).then(async (response) => {
-    const cacheControl = response.headers.get('cache-control') || '';
-    if (response.ok && response.type === 'basic' && !/no-store/i.test(cacheControl)) {
-      // Buang query halaman agar cache tidak menumpuk.
-      const key = isPage ? request.url.split('?')[0] : request;
-      try {
-        await cache.put(key, response.clone());
-      } catch (_) { /* kuota penuh */ }
-    }
+    await save(cache, request, response);
     return response;
   });
 
@@ -99,11 +118,7 @@ async function staleWhileRevalidate(event, request, isPage) {
 
   try {
     return await network;
-  } catch (err) {
-    if (isPage) {
-      const fallback = await cache.match('./index.html');
-      if (fallback) return fallback;
-    }
+  } catch (_) {
     return Response.error();
   }
 }

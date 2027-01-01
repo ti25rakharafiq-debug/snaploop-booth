@@ -4,7 +4,7 @@ const deepFreeze = (o) => {
 };
 
 export const APP_CONFIG = deepFreeze({
-  name: "SnapLoop Booth", version: "1.0.0", defaultTheme: "cute", defaultLang: "id",
+  name: "SnapLoop Booth", version: "1.1.0", defaultTheme: "cute", defaultLang: "id",
   defaultLayout: "strip-1x4", defaultAspect: "3:4", defaultTimerSec: 3,
   defaultFlashColor: "#ffffff", maxUploadMB: 20, maxHistoryItems: 12
 });
@@ -47,10 +47,10 @@ export const FLASH_COLORS = deepFreeze([
 ]);
 
 export const PRINT_PRESETS = deepFreeze([
-  { id: "2r", label: "2R", width: 709, height: 1063, dpi: 300 },
-  { id: "4r", label: "4R", width: 1200, height: 1800, dpi: 300 },
-  { id: "story", label: "Story IG 9:16", width: 1080, height: 1920, dpi: 72 },
-  { id: "square", label: "Square IG 1:1", width: 1080, height: 1080, dpi: 72 }
+  { id: "2r", label: "2R", width: 709, height: 1063, dpi: 300, margin: 36 },
+  { id: "4r", label: "4R", width: 1200, height: 1800, dpi: 300, margin: 36 },
+  { id: "story", label: "Story IG 9:16", width: 1080, height: 1920, dpi: 72, margin: 48 },
+  { id: "square", label: "Square IG 1:1", width: 1080, height: 1080, dpi: 72, margin: 48 }
 ]);
 
 export const THERMAL_CONFIG = deepFreeze({
@@ -62,5 +62,5 @@ export const THERMAL_CONFIG = deepFreeze({
 
 export const LIMITS = deepFreeze({
   maxStickers: 40, maxTexts: 25, maxDoodleStrokes: 300, undoStackMax: 30,
-  minTimerSec: 0, maxTimerSec: 30
+  minTimerSec: 0, maxTimerSec: 60
 });

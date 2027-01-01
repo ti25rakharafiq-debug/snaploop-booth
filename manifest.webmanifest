@@ -2,7 +2,7 @@
   "id": "./",
   "name": "SnapLoop Booth",
   "short_name": "SnapLoop",
-  "description": "Photobooth offline di browser. Offline web photobooth.",
+  "description": "Photobooth web gratis, bisa offline, tanpa login. Free offline web photobooth.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "./",

@@ -5,6 +5,18 @@ Photobooth web lintas platform (PWA, 100% client-side, tanpa build).
 ## Fitur
 Layout strip/grid/polaroid, timer dan burst, retake per slot, filter dan slider, bingkai, stiker SVG, teks, doodle, ekspor PNG/JPG/WebP/cetak/thermal/live video, share, riwayat lokal, tema, bahasa ID/EN.
 
+## Perubahan v1.1
+- Perbaikan layar gelap akibat penanganan class `.hidden`.
+- UI landing dan modal gate dirapikan; editor dua kolom di desktop.
+- Lebar thermal eksplisit: 58 mm (384 px) dan 80 mm (576 px).
+- Cache service worker `v1.1.0`; halaman HTML diambil dari jaringan lebih dulu.
+- Gate anti-bot 3 tahap.
+
+## GitHub Pages vs Netlify
+Keduanya menyediakan HTTPS, jadi kamera bisa dipakai. GitHub Pages cukup untuk app statis ini. Netlify menambah header kustom dari `netlify.toml` (GitHub Pages tidak membacanya).
+
+Badge **Offline PWA** berarti app mendukung mode offline setelah dibuka online minimal sekali. Bukan berarti kamu sedang offline.
+
 ## Deploy GitHub Pages
 Push ke `main`, lalu Settings > Pages > Deploy from a branch > `main` / `(root)`.
 
