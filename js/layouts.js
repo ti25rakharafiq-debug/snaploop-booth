@@ -221,9 +221,13 @@ function drawPhoto(ctx, source, rect, filterSpec) {
   bctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
 
   if (filterSpec && typeof FILTERS.applyFilterToCanvas === 'function') {
-    const presetId = typeof filterSpec === 'string' ? filterSpec : filterSpec.presetId;
-    const adjustments = { ...(FILTERS.DEFAULT_ADJUSTMENTS || {}), ...(filterSpec.adjustments || {}) };
-    FILTERS.applyFilterToCanvas(bctx, w, h, presetId, adjustments);
+    const presetId = typeof filterSpec === 'string' ? filterSpec : (filterSpec.presetId || filterSpec.id);
+    const adjustments = { ...(FILTERS.DEFAULT_ADJUSTMENTS || {}), ...(filterSpec.adjustments || filterSpec.adj || {}) };
+    try {
+      FILTERS.applyFilterToCanvas(bctx, w, h, presetId, adjustments);
+    } catch (error) {
+      console.warn('[layouts] filter dilewati:', error);
+    }
   }
 
   ctx.save();
@@ -233,6 +237,15 @@ function drawPhoto(ctx, source, rect, filterSpec) {
   ctx.restore();
   buffer.width = buffer.height = 0;
   return true;
+}
+
+function safeDrawPhoto(ctx, source, rect, filterSpec) {
+  try {
+    return drawPhoto(ctx, source, rect, filterSpec);
+  } catch (error) {
+    console.warn('[layouts] foto gagal digambar:', error);
+    return false;
+  }
 }
 
 function drawPlaceholder(ctx, rect) {
@@ -295,6 +308,7 @@ function drawSlotBorder(ctx, rect, slotBorder) {
  * Mengembalikan Promise; di-await bila foto berupa dataUrl yang belum ter-decode.
  */
 export function drawPhotosIntoLayout(ctx, photos, layout, frameSpec, filterSpec) {
+  if (!ctx) return Promise.resolve(null);
   let geometry = layout;
   if (!geometry || !Array.isArray(geometry.slotRects)) {
     const id = typeof layout === 'string' ? layout : layout && (layout.id || layout.layoutId);
@@ -313,9 +327,10 @@ export function drawPhotosIntoLayout(ctx, photos, layout, frameSpec, filterSpec)
   const transform = ctx.getTransform();
   const pending = [];
 
+  ctx.save();
   geometry.slotRects.forEach((rect, i) => {
     const resolved = resolvePhoto(list[i]);
-    if (!resolved || !resolved.source || !drawPhoto(ctx, resolved.source, rect, filterSpec)) {
+    if (!resolved || !resolved.source || !safeDrawPhoto(ctx, resolved.source, rect, filterSpec)) {
       drawPlaceholder(ctx, rect);
     }
     drawSlotBorder(ctx, rect, slotBorder);
@@ -324,11 +339,12 @@ export function drawPhotosIntoLayout(ctx, photos, layout, frameSpec, filterSpec)
         if (!source) return;
         ctx.save();
         ctx.setTransform(transform);
-        if (drawPhoto(ctx, source, rect, filterSpec)) drawSlotBorder(ctx, rect, slotBorder);
+        if (safeDrawPhoto(ctx, source, rect, filterSpec)) drawSlotBorder(ctx, rect, slotBorder);
         ctx.restore();
       }));
     }
   });
+  ctx.restore();
 
   return Promise.all(pending).then(() => geometry);
 }

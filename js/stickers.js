@@ -508,7 +508,10 @@ const imageCache = new Map();
 const pending = new Map();
 
 export function getStickersByCategory(catId) {
-  return STICKERS.filter((s) => s.category === catId);
+  if (catId === 'all') return [...STICKERS];
+  const known = STICKER_CATEGORIES.some((c) => c.id === catId);
+  const id = known ? catId : STICKER_CATEGORIES[0].id;
+  return STICKERS.filter((s) => s.category === id);
 }
 
 export function getStickerById(id) {
@@ -529,12 +532,17 @@ export function loadStickerImage(stickerId) {
   const job = new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = 'async';
+    // Batas waktu: sebagian WebView tidak memicu onload/onerror saat decode SVG gagal.
+    const timer = setTimeout(() => img.onerror(), 8000);
     img.onload = () => {
+      clearTimeout(timer);
       imageCache.set(stickerId, img);
       pending.delete(stickerId);
       resolve(img);
     };
     img.onerror = () => {
+      clearTimeout(timer);
+      img.onload = null;
       pending.delete(stickerId);
       reject(new Error(`Gagal memuat stiker: ${stickerId}`));
     };

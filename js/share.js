@@ -16,7 +16,13 @@ export async function shareResultBlob(blob, filename, meta = {}) {
   try {
     const name = filename || 'snaploop-booth.png';
     const file = new File([blob], name, { type: blob.type });
-    if (!navigator.canShare({ files: [file] })) return { ok: false, reason: 'FALLBACK_DOWNLOAD' };
+    let shareable = false;
+    try {
+      shareable = navigator.canShare({ files: [file] });
+    } catch (error) {
+      shareable = false;
+    }
+    if (!shareable) return { ok: false, reason: 'FALLBACK_DOWNLOAD' };
     await navigator.share({
       files: [file],
       title: meta.title || 'SnapLoop Booth',
@@ -25,8 +31,8 @@ export async function shareResultBlob(blob, filename, meta = {}) {
     emit('export:done', { filename: name, type: blob.type, size: blob.size, shared: true });
     return { ok: true };
   } catch (error) {
-    if (error && error.name === 'AbortError') return { ok: false, reason: 'ABORTED' };
-    if (error && error.name === 'InvalidStateError') return { ok: false, reason: 'BUSY' };
+    if (error && error.name === 'AbortError') return { ok: true, aborted: true, reason: 'ABORTED' };
+    if (error && error.name === 'InvalidStateError') return { ok: true, busy: true, reason: 'BUSY' };
     return { ok: false, reason: 'FALLBACK_DOWNLOAD' };
   }
 }

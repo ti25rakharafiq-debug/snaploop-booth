@@ -6,10 +6,13 @@ const SIZES = {
   '2r': [709, 1063],
   '4r': [1200, 1800],
   story: [1080, 1920],
-  square: [1080, 1080]
+  square: [1080, 1080],
+  sheet: [1800, 1200]
 };
 
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const DOWNLOAD_EXT = { ...EXT, 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const FORMAT_ALIAS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
 function makeCanvas(width, height) {
   const canvas = document.createElement('canvas');
@@ -39,7 +42,8 @@ export function generateFilename(prefix = 'snaploop-booth', ext = 'png') {
 
 export async function exportCanvasAsBlob(canvas, format = 'image/png', quality = 0.92) {
   if (!canvas || !canvas.width || !canvas.height) throw new Error('INVALID_CANVAS');
-  const type = EXT[format] ? format : 'image/png';
+  const requested = FORMAT_ALIAS[String(format).toLowerCase()] || format;
+  const type = EXT[requested] ? requested : 'image/png';
   const number = Number(quality);
   const q = Math.min(1, Math.max(0.5, Number.isFinite(number) ? number : 0.92));
 
@@ -57,9 +61,16 @@ export async function exportCanvasAsBlob(canvas, format = 'image/png', quality =
     ctx.fillRect(0, 0, target.width, target.height);
     ctx.drawImage(canvas, 0, 0);
   }
-  const blob = await toBlob(target, type, q);
-  if (!blob) throw new Error('EXPORT_FAILED');
-  return blob;
+  try {
+    const blob = await toBlob(target, type, q);
+    if (!blob) throw new Error('EXPORT_FAILED');
+    return blob;
+  } finally {
+    if (target !== canvas) {
+      target.width = 0;
+      target.height = 0;
+    }
+  }
 }
 
 function drawContain(ctx, source, x, y, width, height) {
@@ -125,6 +136,7 @@ function paintStoryBackground(ctx, source, width, height, color) {
 async function withDpi(blob, dpi) {
   if (blob.type !== 'image/jpeg') return blob;
   const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes.length < 18) return blob;
   const isJfif = bytes[2] === 0xff && bytes[3] === 0xe0 && bytes[6] === 0x4a;
   if (!isJfif) return blob;
   bytes[13] = 1;
@@ -145,9 +157,10 @@ export async function exportPrintPreset(sourceCanvas, presetId, options = {}) {
     throw error;
   }
 
-  const preset = config.PRINT_PRESETS?.[id] || {};
-  const double = id === '2r' && Boolean(options.double);
-  const [tileW, tileH] = SIZES[id];
+  const preset = (Array.isArray(config.PRINT_PRESETS) ? config.PRINT_PRESETS.find((p) => p.id === id) : config.PRINT_PRESETS?.[id]) || {};
+  // 'sheet' = lembar 4R landscape berisi 2 strip 2R, sama dengan 2R double.
+  const double = id === 'sheet' || (id === '2r' && Boolean(options.double));
+  const [tileW, tileH] = SIZES[id === 'sheet' ? '2r' : id];
   const width = double ? 1800 : tileW;
   const height = double ? 1200 : tileH;
   const canvas = makeCanvas(width, height);
@@ -155,7 +168,7 @@ export async function exportPrintPreset(sourceCanvas, presetId, options = {}) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  const isPrint = id === '2r' || id === '4r';
+  const isPrint = id === '2r' || id === '4r' || id === 'sheet';
   if (id === 'story') {
     paintStoryBackground(ctx, sourceCanvas, width, height, frameColorOf(sourceCanvas, options));
     ctx.save();
@@ -198,9 +211,9 @@ export async function exportPrintPreset(sourceCanvas, presetId, options = {}) {
 
 export function downloadBlob(blob, filename) {
   if (!blob) throw new Error('INVALID_BLOB');
-  const ext = EXT[blob.type];
+  const ext = DOWNLOAD_EXT[String(blob.type).split(';')[0].trim().toLowerCase()];
   let name = filename || generateFilename('snaploop-booth', ext || 'bin');
-  if (ext) name = name.replace(/\.(png|jpe?g|webp)$/i, `.${ext}`);
+  if (ext) name = name.replace(/\.(png|jpe?g|webp|mp4|webm|bin)$/i, `.${ext}`);
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

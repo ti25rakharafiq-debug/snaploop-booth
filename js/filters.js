@@ -138,6 +138,12 @@ function makeCanvas(w, h) {
 
 let filterSupport = null;
 
+/** Lepas memori bitmap canvas kerja (penting di HP). */
+function release(canvas) {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 /** Uji perilaku nyata: Safari lama menerima properti ctx.filter tetapi mengabaikannya. */
 function supportsCanvasFilter() {
   if (filterSupport !== null) return filterSupport;
@@ -233,17 +239,21 @@ function blurredCopy(source, radius) {
     const sctx = step.getContext('2d');
     sctx.imageSmoothingEnabled = true;
     sctx.drawImage(current, 0, 0, cw, ch);
+    if (current !== source) release(current);
     current = step;
   }
   octx.imageSmoothingEnabled = true;
   octx.imageSmoothingQuality = 'high';
   octx.drawImage(current, 0, 0, w, h);
+  if (current !== source) release(current);
   return out;
 }
 
 function sharpen(ctx, canvas, amount, radius) {
   const w = canvas.width, h = canvas.height;
-  const soft = blurredCopy(canvas, radius).getContext('2d').getImageData(0, 0, w, h).data;
+  const copy = blurredCopy(canvas, radius);
+  const soft = copy.getContext('2d').getImageData(0, 0, w, h).data;
+  release(copy);
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
@@ -331,7 +341,7 @@ function deviceRect(ctx, width, height) {
 
 /** Terapkan grading pada isi canvas yang sudah digambar (area 0,0,width,height). */
 export function applyFilterToCanvas(ctx, width, height, presetId, adj) {
-  if (!ctx || !(width > 0) || !(height > 0)) return;
+  if (!ctx || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
   const p = getPresetById(presetId);
   const fx = resolveEffects(p, adj);
   const ops = baseOps(p, fx);
@@ -355,6 +365,7 @@ export function applyFilterToCanvas(ctx, width, height, presetId, adj) {
       gctx.filter = opsToCss(ops);
       gctx.drawImage(work, 0, 0);
       gctx.filter = 'none';
+      release(work);
       work = graded;
       wctx = gctx;
     } else {
@@ -379,6 +390,7 @@ export function applyFilterToCanvas(ctx, width, height, presetId, adj) {
     wctx.globalAlpha = -fx.clarity / 160;
     wctx.drawImage(soft, 0, 0);
     wctx.restore();
+    release(soft);
   }
 
   // 3. Blur (soft focus)
@@ -388,6 +400,7 @@ export function applyFilterToCanvas(ctx, width, height, presetId, adj) {
     wctx.globalAlpha = Math.min(1, 0.4 + fx.blur / 60);
     wctx.drawImage(soft, 0, 0);
     wctx.restore();
+    release(soft);
   }
 
   // 4. Warmth, tint, fade
@@ -406,6 +419,7 @@ export function applyFilterToCanvas(ctx, width, height, presetId, adj) {
     wctx.globalAlpha = fx.glow / 100 * 0.45;
     wctx.drawImage(bloom, 0, 0);
     wctx.restore();
+    release(bloom);
   }
 
   // 7. Grain dan vignette
@@ -421,12 +435,13 @@ export function applyFilterToCanvas(ctx, width, height, presetId, adj) {
   ctx.clearRect(rect.x, rect.y, w, h);
   ctx.drawImage(work, rect.x, rect.y);
   ctx.restore();
+  release(work);
 }
 
 /** Data URL JPEG 120x120 (center crop); string kosong bila sumber belum siap. */
 export function renderFilterThumbnail(sourceCanvasOrImg, presetId) {
   const src = sourceCanvasOrImg;
-  if (!src) return '';
+  if (!src || src.complete === false) return '';
   const sw = src.videoWidth || src.naturalWidth || src.width;
   const sh = src.videoHeight || src.naturalHeight || src.height;
   if (!sw || !sh) return '';
@@ -441,5 +456,7 @@ export function renderFilterThumbnail(sourceCanvasOrImg, presetId) {
   } catch (e) {
     console.warn('[filters] thumbnail gagal:', e);
     return '';
+  } finally {
+    release(canvas);
   }
 }

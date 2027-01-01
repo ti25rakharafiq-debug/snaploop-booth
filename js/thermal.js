@@ -1,6 +1,8 @@
 import * as config from './config.js';
 
 const DOTS = { 58: 384, 80: 576 };
+const MIN_DOTS = 128;
+const MAX_DOTS = 1664;
 const PRINT_MM = { 58: 48, 80: 72 };
 const MODES = ['floyd-steinberg', 'atkinson', 'threshold'];
 
@@ -14,7 +16,16 @@ const clamp = (value, min, max, fallback) => {
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 };
 
-const paperWidth = (value) => (parseInt(value, 10) === 80 ? 80 : 58);
+// Menerima mm (58, 80, '80mm') atau px/dots (384, 576).
+const resolveThermalWidth = (w) => {
+  const number = Math.round(parseFloat(w));
+  if (DOTS[number]) return DOTS[number];
+  return number >= MIN_DOTS && number <= MAX_DOTS ? number : DOTS[58];
+};
+
+const requestedWidth = (options) => resolveThermalWidth(
+  options.width ?? options.widthMm ?? config.THERMAL_CONFIG?.defaultWidth
+);
 
 function makeCanvas(width, height) {
   const canvas = document.createElement('canvas');
@@ -50,7 +61,7 @@ export function prepareThermalCanvas(sourceCanvas, options = {}) {
   const contrast = clamp(options.contrast, -100, 100, 15);
   const brightness = clamp(options.brightness, -100, 100, 10);
 
-  const width = DOTS[paperWidth(options.widthMm)];
+  const width = requestedWidth(options);
   const height = Math.max(1, Math.round(sourceCanvas.height * width / sourceCanvas.width));
   const canvas = resize(sourceCanvas, width, height);
   const ctx = canvas.getContext('2d');
@@ -95,13 +106,36 @@ export async function exportThermalPng(sourceCanvas, options = {}) {
   });
 }
 
+let cleanupTimer = 0;
+
 function cleanupPrint() {
-  document.body.classList.remove('pb-printing-thermal');
+  clearTimeout(cleanupTimer);
+  window.removeEventListener('afterprint', scheduleCleanup);
+  window.removeEventListener('pointerdown', cleanupPrint, true);
+  document.body?.classList.remove('pb-printing-thermal');
+  const style = document.getElementById('pb-thermal-print-style');
+  if (style) style.textContent = '';
+  const stage = document.getElementById('print-stage');
+  if (!stage?.dataset.url) return;
+  URL.revokeObjectURL(stage.dataset.url);
+  delete stage.dataset.url;
+  stage.replaceChildren();
+  if (stage.dataset.wasHidden) stage.classList.add('hidden');
+  delete stage.dataset.wasHidden;
+}
+
+// Dijeda: sebagian browser HP memicu afterprint sebelum pratinjau selesai dirender.
+function scheduleCleanup() {
+  clearTimeout(cleanupTimer);
+  cleanupTimer = setTimeout(cleanupPrint, 1000);
 }
 
 export async function triggerThermalPrint(sourceCanvas, options = {}) {
+  if (!document.body) {
+    await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+  }
   cleanupPrint();
-  const mm = paperWidth(options.widthMm);
+  const mm = requestedWidth(options) >= DOTS[80] ? 80 : 58;
   const blob = await exportThermalPng(sourceCanvas, options);
 
   let stage = document.getElementById('print-stage');
@@ -115,7 +149,7 @@ export async function triggerThermalPrint(sourceCanvas, options = {}) {
   if (!style) {
     style = document.createElement('style');
     style.id = 'pb-thermal-print-style';
-    document.head.appendChild(style);
+    (document.head || document.documentElement).appendChild(style);
   }
 
   const url = URL.createObjectURL(blob);
@@ -132,9 +166,11 @@ export async function triggerThermalPrint(sourceCanvas, options = {}) {
     throw error;
   }
 
-  const oldUrl = stage.dataset.url;
-  if (oldUrl) URL.revokeObjectURL(oldUrl);
+  cleanupPrint();
   stage.dataset.url = url;
+  if (stage.classList.contains('hidden')) stage.dataset.wasHidden = '1';
+  stage.classList.remove('hidden');
+  stage.removeAttribute('hidden');
   stage.replaceChildren(img);
 
   const pageHeight = Math.ceil(img.naturalHeight * PRINT_MM[mm] / img.naturalWidth) + 6;
@@ -159,8 +195,10 @@ export async function triggerThermalPrint(sourceCanvas, options = {}) {
     }`;
 
   document.body.classList.add('pb-printing-thermal');
+  window.addEventListener('afterprint', scheduleCleanup, { once: true });
   window.print();
+  // Cadangan bila afterprint tidak pernah terpicu.
   setTimeout(() => {
-    window.addEventListener('pointerdown', cleanupPrint, { once: true, capture: true });
+    if (stage.dataset.url === url) window.addEventListener('pointerdown', cleanupPrint, { once: true, capture: true });
   }, 500);
 }

@@ -355,6 +355,9 @@ export function drawFrameBackground(ctx, width, height, frameSpec) {
   const override = frame.customColorOverride;
   const u = Math.min(width, height) / 1200;
   ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
   ctx.clearRect(0, 0, width, height);
   if (bg.type === 'gradient' && !override) {
     ctx.fillStyle = linearGradient(ctx, width, height, bg.colors, bg.angle);
@@ -405,13 +408,13 @@ const DECOR = {
       ctx.stroke();
     });
   },
-  neon(ctx, w, h, u, frame) {
+  neon(ctx, w, h, u, frame, ink) {
     ctx.shadowBlur = 22 * u;
     ctx.lineWidth = 5 * u;
     ctx.strokeStyle = ctx.shadowColor = frame.accent;
     roundRect(ctx, 22 * u, 22 * u, w - 44 * u, h - 44 * u, 30 * u);
     ctx.stroke();
-    ctx.strokeStyle = ctx.shadowColor = frame.ink;
+    ctx.strokeStyle = ctx.shadowColor = ink;
     ctx.lineWidth = 2 * u;
     roundRect(ctx, 36 * u, 36 * u, w - 72 * u, h - 72 * u, 20 * u);
     ctx.stroke();
@@ -465,7 +468,7 @@ const DECOR = {
     const pitch = 84 * u;
     const count = Math.max(1, Math.floor(h / pitch));
     const start = (h - (count - 1) * pitch - holeH) / 2;
-    const light = frame.background.colors[0];
+    const light = frame.background.colors?.[0] || inkFor(frame);
     for (let i = 0; i < count; i++) {
       const y = start + i * pitch;
       ctx.fillStyle = light;
@@ -499,22 +502,36 @@ export function drawFrameForeground(ctx, width, height, frameSpec, customImg) {
     const ready = img && (img.complete === undefined || (img.complete && img.naturalWidth > 0));
     if (ready) {
       ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
       ctx.restore();
+      return;
     }
-    return;
+    // customImg gagal pada preset biasa: tetap gambar ornamennya.
+    if (frame.isCustom) return;
   }
 
   const ink = inkFor(frame);
   if (DECOR[frame.decor]) {
     ctx.save();
-    DECOR[frame.decor](ctx, width, height, u, frame, ink);
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    // Warna kustom yang sama dengan aksen akan membuat ornamen tak terlihat.
+    const override = String(frame.customColorOverride || '').toLowerCase();
+    const accent = override && override === String(frame.accent).toLowerCase() ? ink : frame.accent;
+    DECOR[frame.decor](ctx, width, height, u, { ...frame, accent }, ink);
     ctx.restore();
   }
   if (frame.caption) {
     ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
