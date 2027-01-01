@@ -1,6 +1,6 @@
 /* SnapLoop Booth - service worker. Naikkan CACHE_VERSION setiap rilis. */
 const CACHE_PREFIX = 'snaploop-booth-';
-const CACHE_VERSION = 'v1.1.0';
+const CACHE_VERSION = 'v1.2.0';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 const APP_SHELL = [

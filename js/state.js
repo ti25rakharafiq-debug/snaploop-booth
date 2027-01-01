@@ -1,7 +1,7 @@
 import { APP_CONFIG, LAYOUT_PRESETS, ASPECT_RATIOS, THEME_LIST, THERMAL_CONFIG, LIMITS } from "./config.js";
 import { on, emit } from "./events.js";
 
-const HISTORY_KEYS = ["overlays", "doodleStrokes", "frameId", "frameColor", "filterId", "filterAdjustments", "layoutId"];
+const HISTORY_KEYS = ["overlays", "doodleStrokes", "frameId", "frameColor", "filterId", "filterAdjustments", "layoutId", "filterIntensity"];
 const COALESCE_MS = 500;
 
 function clone(value) {
@@ -27,7 +27,9 @@ const state = {
   customFrameDataUrl: null, customFrameName: "", filterId: "normal", filterAdjustments: {},
   aspectId: APP_CONFIG.defaultAspect, timerSec: APP_CONFIG.defaultTimerSec,
   burstMode: false, mirror: true, flashColor: APP_CONFIG.defaultFlashColor,
-  audioEnabled: true, liveVideoEnabled: false, activeDeviceId: null, facingMode: "user",
+  audioEnabled: true, flashMode: APP_CONFIG.defaultFlashMode,
+  flashBrightness: APP_CONFIG.defaultFlashBrightness,
+  filterIntensity: APP_CONFIG.defaultFilterIntensity, ringLightOn: false, liveVideoEnabled: false, activeDeviceId: null, facingMode: "user",
   selectedSlotIndex: 0, overlays: [], doodleStrokes: [], selectedOverlayId: null,
   watermarkText: APP_CONFIG.name, showDateStamp: true, jpgQuality: 0.92,
   thermalWidth: THERMAL_CONFIG.defaultWidth, thermalMode: THERMAL_CONFIG.defaultMode,
@@ -111,6 +113,10 @@ const sanitize = {
     return n === undefined ? undefined : Math.round(n);
   },
   jpgQuality: (v) => clamp(v, 0.1, 1),
+  flashMode: oneOf(["off", "capture", "always", "auto"]),
+  flashBrightness: (v) => clamp(v, 40, 100),
+  filterIntensity: (v) => clamp(v, 0, 100),
+  ringLightOn: bool,
   flashColor: (v) => (v === "none" || /^#[0-9a-f]{6}$/i.test(v) ? v : undefined),
   frameId: text, frameColor: text, filterId: text, customFrameName: text, watermarkText: text,
   customFrameDataUrl: optionalText, activeDeviceId: optionalText,
@@ -156,6 +162,7 @@ export function setState(partial) {
     if (tracked.length === 1 && tracked[0] === "filterAdjustments") tag = `adjust:${Object.keys(input.filterAdjustments).join()}`;
     if (tracked.length === 1 && tracked[0] === "doodleStrokes") tag = `doodle:${changes.doodleStrokes.length}`;
     if (tracked.length === 1 && tracked[0] === "frameColor") tag = "frameColor";
+    if (tracked.length === 1 && tracked[0] === "filterIntensity") tag = "filterIntensity";
     beforeMutation(tag);
   }
   if ("lastLiveVideoBlobUrl" in changes) revokeBlob(state.lastLiveVideoBlobUrl);

@@ -2,7 +2,7 @@
 <html lang="id" data-theme="cute">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ff7eb6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,6 +13,7 @@
   <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.svg">
   <style>.icon{width:24px;height:24px;flex:none}</style>
+  <style>:where(#ring-light-overlay,#camera-filter-overlay,#camera-vignette-overlay){position:absolute;inset:0;pointer-events:none}</style>
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/themes.css">
@@ -61,6 +62,16 @@
   <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-5v16l-5-5H4zM17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-offline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M5 12a10 10 0 0 1 4-2.500M14 10a10 10 0 0 1 5 2M8.500 16a5 5 0 0 1 7 0M12 20h.01"/></symbol>
   <symbol id="i-hd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9v6M10 9v6M6 12h4M14 9v6h1a3 3 0 0 0 0-6z"/></symbol>
+  <symbol id="i-flip-h" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 8l-5 4 5 4zM16 8l5 4-5 4z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-sun-ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M6 10l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5"/></symbol>
+  <symbol id="i-bolt-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 3 13h5l-1 9 8-12h-5zM15 21l3-8 3 8M16 18h4"/></symbol>
 </svg>
 
 <main id="screen-landing" class="screen screen-landing">
@@ -123,6 +134,9 @@
   <div class="camera-stage">
     <video id="camera-video" autoplay playsinline webkit-playsinline muted></video>
     <canvas id="camera-canvas-preview" aria-hidden="true"></canvas>
+    <div id="camera-filter-overlay" aria-hidden="true"></div>
+    <div id="camera-vignette-overlay" aria-hidden="true"></div>
+    <div id="ring-light-overlay" aria-hidden="true"></div>
     <div id="grid-overlay" class="grid-overlay" aria-hidden="true"></div>
     <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
     <div id="countdown-display" class="countdown-display" aria-live="assertive"></div>
@@ -134,7 +148,54 @@
     <div id="camera-status-toast" class="status-toast hidden" role="status"></div>
   </div>
 
-  <div class="control-strip">
+  <div id="booth-quick-bar" role="toolbar" aria-label="Aksi kamera" data-i18n-aria-label="booth.actions">
+    <button type="button" class="icon-btn" data-quick="timer" aria-label="Timer" data-i18n-aria-label="booth.timer"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg></button>
+    <button type="button" class="icon-btn" data-quick="flash" aria-label="Flash" data-i18n-aria-label="booth.flash"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg></button>
+    <button type="button" class="icon-btn" data-quick="aspect" aria-label="Rasio" data-i18n-aria-label="booth.aspect"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg></button>
+    <button type="button" class="icon-btn" data-quick="layout" aria-label="Tata Letak" data-i18n-aria-label="booth.layout"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg></button>
+    <button type="button" class="icon-btn" data-quick="burst" aria-label="Burst" data-i18n-aria-label="booth.burst"><svg class="icon" aria-hidden="true"><use href="#i-burst"/></svg></button>
+    <button type="button" class="icon-btn" data-quick="live" aria-label="Live" data-i18n-aria-label="booth.live"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg></button>
+  </div>
+
+  <div id="booth-sheet" class="hidden" role="dialog" aria-label="Timer dan Flash">
+    <button type="button" class="icon-btn" data-action="close-sheet" aria-label="Tutup" data-i18n-aria-label="common.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div data-sheet-section="timer">
+      <h3 data-i18n="booth.timerLabel">Timer</h3>
+      <div class="chip-row">
+        <button type="button" class="chip" data-timer="0" data-i18n="timer.off">Mati</button>
+        <button type="button" class="chip" data-timer="2">2s</button>
+        <button type="button" class="chip" data-timer="3">3s</button>
+        <button type="button" class="chip" data-timer="5">5s</button>
+        <button type="button" class="chip" data-timer="10">10s</button>
+      </div>
+      <div class="stepper" aria-label="Timer kustom" data-i18n-aria-label="booth.timerCustom">
+        <button type="button" class="icon-btn" data-timer-step="-1" aria-label="-1">-</button>
+        <output id="val-sheet-timer">0s</output>
+        <button type="button" class="icon-btn" data-timer-step="1" aria-label="+1">+</button>
+      </div>
+    </div>
+    <div data-sheet-section="flash">
+      <h3 data-i18n="booth.flash">Flash</h3>
+      <div class="chip-row">
+        <button type="button" class="chip" data-flash-mode="off" data-i18n="flash.mode.off">Mati</button>
+        <button type="button" class="chip" data-flash-mode="capture" data-i18n="flash.mode.capture">Jepret</button>
+        <button type="button" class="chip" data-flash-mode="always" data-i18n="flash.mode.always">Ring Light</button>
+        <button type="button" class="chip" data-flash-mode="auto" data-i18n="flash.mode.auto">Auto</button>
+      </div>
+      <h4 data-i18n="flash.color">Warna Flash</h4>
+      <div class="chip-row">
+        <button type="button" class="chip" data-flash-color="#ffffff" data-i18n="flash.white">white</button>
+        <button type="button" class="chip" data-flash-color="#fff1d0" data-i18n="flash.warm">warm</button>
+        <button type="button" class="chip" data-flash-color="#ffd6e7" data-i18n="flash.pink">pink</button>
+        <button type="button" class="chip" data-flash-color="#dff4ff" data-i18n="flash.cool">cool</button>
+        <button type="button" class="chip" data-flash-color="#dcfff0" data-i18n="flash.mint">mint</button>
+      </div>
+      <label class="control"><span data-i18n="flash.brightness">Terang Layar</span><input type="range" id="range-flash-brightness" min="40" max="100" step="1" value="95"><span id="val-flash-brightness">95%</span></label>
+      <button type="button" id="btn-sheet-torch" class="toggle-btn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-sun-ring"/></svg><span data-i18n="flash.hwTorch">Senter Belakang</span></button>
+    </div>
+  </div>
+
+  <div class="control-strip legacy-controls">
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="booth.device">Kamera</span>
       <select id="select-camera-device"></select></label>
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span data-i18n="booth.aspect">Rasio</span>
@@ -145,7 +206,7 @@
         <option value="grid-2x2">Grid 2x2</option><option value="grid-2x3">Grid 2x3</option><option value="polaroid-1">Polaroid</option><option value="strip-3x1-wide">Wide 3x1</option>
       </select></label>
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span data-i18n="booth.timer">Timer</span>
-      <select id="select-timer"><option value="0">0s</option><option value="3" selected>3s</option><option value="5">5s</option><option value="10">10s</option><option value="custom" data-i18n="booth.custom">Atur</option></select></label>
+      <select id="select-timer"><option value="0" selected>0s</option><option value="3">3s</option><option value="5">5s</option><option value="10">10s</option><option value="custom" data-i18n="booth.custom">Atur</option></select></label>
     <input type="number" id="input-timer-custom" class="hidden" min="1" max="60" step="1" value="7" inputmode="numeric" aria-label="Timer kustom (detik)" data-i18n-aria-label="booth.timerCustom">
     <label class="control"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg><span data-i18n="booth.flash">Flash</span>
       <select id="select-flash-color"><option value="none" data-i18n="flash.off">Mati</option><option value="#ffffff" selected data-i18n="flash.white">Putih</option><option value="#fff1d0" data-i18n="flash.warm">Hangat</option><option value="#ffd6e7" data-i18n="flash.pink">Pink</option><option value="#dff4ff" data-i18n="flash.cool">Sejuk</option><option value="#dcfff0" data-i18n="flash.mint">Mint</option></select></label>
@@ -168,7 +229,7 @@
   </nav>
 </section>
 
-<section id="screen-editor" class="screen screen-editor hidden" aria-label="Editor" data-i18n-aria-label="editor.title">
+<section id="screen-editor" data-editor-view="hub" class="screen screen-editor hidden" aria-label="Editor" data-i18n-aria-label="editor.title">
   <header class="top-bar">
     <button type="button" id="btn-back-booth" class="icon-btn" aria-label="Kembali ke kamera" data-i18n-aria-label="editor.back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
     <button type="button" id="btn-undo" class="icon-btn" aria-label="Urungkan" data-i18n-aria-label="editor.undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
@@ -186,6 +247,11 @@
   </div>
 
   <div class="editor-side">
+  <header id="editor-panel-header">
+    <button type="button" id="btn-editor-hub-back" class="icon-btn" aria-label="Menu" data-i18n-aria-label="editor.menu"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <h2 id="editor-panel-title" data-i18n="editor.menu">Menu</h2>
+    <button type="button" id="btn-editor-panel-done" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="editor.done">Selesai</span></button>
+  </header>
   <div class="editor-panels">
     <div id="panel-layout" class="panel" role="tabpanel" aria-labelledby="tab-layout">
       <div id="layout-options" class="option-grid"></div>
@@ -198,16 +264,34 @@
     </div>
 
     <div id="panel-filter" class="panel hidden" role="tabpanel" aria-labelledby="tab-filter">
+      <div id="filter-categories" class="chip-row"></div>
+      <div id="filter-intensity-row" class="control">
+        <label for="range-filter-intensity" data-i18n="editor.intensity">Intensitas</label>
+        <input type="range" id="range-filter-intensity" min="0" max="100" value="100">
+        <span id="val-filter-intensity">100%</span>
+      </div>
       <div id="filter-options" class="option-grid"></div>
-      <!-- Slider dalam persen: 100 = normal. Samakan dengan js/filters.js bila skalanya berubah. -->
-      <label class="control adjust-percent"><span data-i18n="adjust.brightness">Kecerahan</span><input type="range" data-adjust="brightness" min="50" max="150" value="100"></label>
-      <label class="control adjust-percent"><span data-i18n="adjust.contrast">Kontras</span><input type="range" data-adjust="contrast" min="50" max="150" value="100"></label>
-      <label class="control adjust-percent"><span data-i18n="adjust.saturation">Saturasi</span><input type="range" data-adjust="saturation" min="0" max="200" value="100"></label>
+      <details id="filter-adjust-drawer">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="editor.adjust">Atur Manual</span></summary>
+        <div id="filter-adjust-sliders"></div>
+      </details>
     </div>
 
     <div id="panel-sticker" class="panel hidden" role="tabpanel" aria-labelledby="tab-sticker">
       <div id="sticker-categories" class="chip-row"></div>
       <div id="sticker-options" class="option-grid"></div>
+      <div id="sticker-selection-bar" class="hidden">
+        <div class="selection-actions">
+          <button type="button" class="icon-btn" data-action="layer-flip" aria-label="Balik" data-i18n-aria-label="layer.flip"><svg class="icon" aria-hidden="true"><use href="#i-flip-h"/></svg></button>
+          <button type="button" class="icon-btn" data-action="layer-dup" aria-label="Salin" data-i18n-aria-label="layer.duplicate"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          <button type="button" class="icon-btn" data-action="layer-forward" aria-label="Maju" data-i18n-aria-label="layer.forward"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+          <button type="button" class="icon-btn" data-action="layer-backward" aria-label="Mundur" data-i18n-aria-label="layer.backward"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <button type="button" class="icon-btn" data-action="layer-center" aria-label="Tengah" data-i18n-aria-label="layer.center"><svg class="icon" aria-hidden="true"><use href="#i-center"/></svg></button>
+          <button type="button" class="icon-btn" data-action="layer-delete" aria-label="Hapus" data-i18n-aria-label="layer.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+        </div>
+        <label class="control"><span data-i18n="layer.size">Ukuran</span><input type="range" id="range-sel-scale" min="20" max="400" value="100"></label>
+        <label class="control"><span data-i18n="layer.rotate">Putar</span><input type="range" id="range-sel-rotate" min="-180" max="180" value="0"></label>
+      </div>
       <div class="layer-actions">
         <button type="button" class="icon-btn" data-action="layer-forward" aria-label="Bawa ke depan" data-i18n-aria-label="layer.forward"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
         <button type="button" class="icon-btn" data-action="layer-backward" aria-label="Kirim ke belakang" data-i18n-aria-label="layer.backward"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>

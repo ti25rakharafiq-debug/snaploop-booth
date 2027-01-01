@@ -4,9 +4,10 @@ const deepFreeze = (o) => {
 };
 
 export const APP_CONFIG = deepFreeze({
-  name: "SnapLoop Booth", version: "1.1.0", defaultTheme: "cute", defaultLang: "id",
-  defaultLayout: "strip-1x4", defaultAspect: "3:4", defaultTimerSec: 3,
-  defaultFlashColor: "#ffffff", maxUploadMB: 20, maxHistoryItems: 12
+  name: "SnapLoop Booth", version: "1.2.0", defaultTheme: "cute", defaultLang: "id",
+  defaultLayout: "strip-1x4", defaultAspect: "3:4", defaultTimerSec: 0,
+  defaultFlashColor: "#ffffff", maxUploadMB: 20, maxHistoryItems: 12,
+  defaultFlashMode: "off", defaultFlashBrightness: 95, defaultFilterIntensity: 100
 });
 
 const layout = (id, slots, cols, rows, baseWidth, baseHeight, gap, paddingTop, paddingSide, paddingBottom, slotAspect, cornerRadius) => ({
@@ -46,6 +47,13 @@ export const FLASH_COLORS = deepFreeze([
   { id: "off", labelKey: "flash.off", label: "Off", value: "none" }
 ]);
 
+export const FLASH_MODES = deepFreeze([
+  { id: "off", labelKey: "flash.mode.off", label: "Mati" },
+  { id: "capture", labelKey: "flash.mode.capture", label: "Jepret" },
+  { id: "always", labelKey: "flash.mode.always", label: "Selalu" },
+  { id: "auto", labelKey: "flash.mode.auto", label: "Auto" }
+]);
+
 export const PRINT_PRESETS = deepFreeze([
   { id: "2r", label: "2R", width: 709, height: 1063, dpi: 300, margin: 36 },
   { id: "4r", label: "4R", width: 1200, height: 1800, dpi: 300, margin: 36 },
@@ -61,6 +69,6 @@ export const THERMAL_CONFIG = deepFreeze({
 });
 
 export const LIMITS = deepFreeze({
-  maxStickers: 40, maxTexts: 25, maxDoodleStrokes: 300, undoStackMax: 30,
+  maxStickers: 80, maxTexts: 35, maxDoodleStrokes: 300, undoStackMax: 30,
   minTimerSec: 0, maxTimerSec: 60
 });
