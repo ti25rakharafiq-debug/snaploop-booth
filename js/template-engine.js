@@ -1,5 +1,6 @@
-// SnapLoop Booth - js/template-engine.js (v1.3)
-// Mesin preset prosedural: 18 formasi stiker + teks cap + preview mini. Tanpa AI, tanpa filter piksel.
+// SnapLoop Booth - js/template-engine.js (v1.4)
+// Mesin preset prosedural: 24 formasi stiker + teks cap + preview mini. Tanpa AI, tanpa filter piksel.
+// Ukuran: small/medium/large. Posisi: border/mixed/center.
 // Tidak ada akses DOM di luar renderTemplateMiniPreview (aman untuk Node ESM).
 import { computeCanvasGeometry, getLayoutById } from './layouts.js';
 import { getFrameById, drawFrameBackground, drawFrameForeground } from './frames.js';
@@ -23,7 +24,13 @@ const FORMATIONS = [
   ['top-bunting-spark', 'Bunting Atas', 'Top Bunting Spark'],
   ['double-cluster', 'Klaster Ganda', 'Double Cluster'],
   ['strip-side-zigzag', 'Zigzag Strip', 'Strip Side Zigzag'],
-  ['minimal-stamp', 'Cap Minimalis', 'Minimal Stamp']
+  ['minimal-stamp', 'Cap Minimalis', 'Minimal Stamp'],
+  ['center-scatter', 'Sebar Tengah', 'Center Scatter'],
+  ['photo-pop-hero', 'Hero Atas Foto', 'Photo Pop Hero'],
+  ['frame-breaker', 'Dobrak Bingkai', 'Frame Breaker'],
+  ['diagonal-slam', 'Hantam Diagonal', 'Diagonal Slam'],
+  ['sticker-bomb-center', 'Bom Stiker Tengah', 'Center Sticker Bomb'],
+  ['polaroid-bold-badge', 'Badge Berani', 'Bold Badge']
 ];
 
 export const FORMATION_IDS = Object.freeze(FORMATIONS.map((f) => f[0]));
@@ -31,6 +38,18 @@ export const FORMATION_META = Object.freeze(
   FORMATIONS.map(([id, labelId, labelEn]) => Object.freeze({ id, labelId, labelEn }))
 );
 export const DENSITY_LEVELS = Object.freeze(['minimal', 'balanced', 'maximal']);
+export const SIZE_LEVELS = Object.freeze(['small', 'medium', 'large']);
+export const SIZE_META = Object.freeze([
+  Object.freeze({ id: 'small', labelId: 'Kecil', labelEn: 'Small' }),
+  Object.freeze({ id: 'medium', labelId: 'Sedang', labelEn: 'Medium' }),
+  Object.freeze({ id: 'large', labelId: 'Besar', labelEn: 'Large' })
+]);
+export const PLACEMENT_MODES = Object.freeze(['border', 'mixed', 'center']);
+export const PLACEMENT_META = Object.freeze([
+  Object.freeze({ id: 'border', labelId: 'Pinggir', labelEn: 'Border' }),
+  Object.freeze({ id: 'mixed', labelId: 'Campur', labelEn: 'Mixed' }),
+  Object.freeze({ id: 'center', labelId: 'Bebas', labelEn: 'Bold' })
+]);
 
 const DEFAULT_LAYOUT = 'strip-1x4';
 const DEFAULT_FRAME = 'solid-white';
@@ -42,9 +61,22 @@ const TEXT_POSITIONS = ['footer-center', 'footer-right', 'header-center'];
 // Stiker bertulisan tidak boleh dicerminkan.
 const NO_FLIP = /^(bubble-(?!blank|thought)|stamp-|label-|hero-(pow|bam|zap|boom)$|y2k-(vhs|floppy|cassette))/;
 const COUNTS = { minimal: 4, balanced: 8, maximal: 13 };
-const ROLE_SCALE = { P: 0.31, A: 0.23, H: 0.44 };
+const ROLE_SCALE = { P: 0.72, A: 0.52, H: 1.00 };
+const SIZE_MULT = { small: 0.60, medium: 1.00, large: 1.42 };
 const MIN_POS = 0.045;
 const MAX_POS = 0.955;
+const EDGE_PAD = 0.055;
+const MIN_POS_Y = 0.032;
+const CENTER_PAD = 0.06;
+
+// Aturan per mode. slot/bridge = porsi stiker yang diarahkan ke dalam foto / garis foto.
+const MODE = {
+  border: { passes: [[0.78, 1], [0.55, 0.86]], slot: 0, bridge: 0, lean: [4, 14], varLean: [2, 18], maxRot: 20, contra: 0 },
+  mixed: { passes: [[0.58, 1], [0.40, 0.90]], slot: 0.42, bridge: 0.12, lean: [6, 22], varLean: [6, 22], maxRot: 26, contra: 0.25 },
+  center: { passes: [[0.50, 1], [0.34, 0.90]], slot: 0.72, bridge: 0.12, lean: [6, 28], varLean: [6, 28], maxRot: 30, contra: 0.35 }
+};
+// Titik di dalam zona 20-80% slot.
+const SPOTS = [[0.28, 0.33], [0.73, 0.68], [0.72, 0.31], [0.27, 0.69], [0.5, 0.5], [0.5, 0.27], [0.5, 0.73]];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const round = (v) => Math.round(v * 10000) / 10000;
@@ -76,6 +108,8 @@ function findFrame(id) {
 const safeLayoutId = (id) => (typeof id === 'string' && getLayoutById(id) ? id : DEFAULT_LAYOUT);
 const safeDensity = (a, b) => (DENSITY_LEVELS.includes(a) ? a : DENSITY_LEVELS.includes(b) ? b : 'balanced');
 const safeVariant = (v) => Math.max(0, Math.floor(Number(v) || 0));
+const safeSize = (v, fallback = 'medium') => (SIZE_LEVELS.includes(v) ? v : fallback);
+const safePlacement = (v, fallback = 'mixed') => (PLACEMENT_MODES.includes(v) ? v : fallback);
 const validStickers = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string' && getStickerById(id)) : []);
 
 /* ---------- geometri & anchor ---------- */
@@ -104,9 +138,9 @@ function buildSpace(layoutId, aspectRatio, frame) {
   };
 }
 
-// Anchor: [peran, x, y, kunciPasangan]
+// Anchor: [peran, x, y, kunciPasangan, jenis]  jenis: 'slot' | 'bridge' | undefined (pinggir)
 function helpers(g) {
-  const { W, left, right, top, bottom, lx, rx, hy, geo, rowGaps, colGaps } = g;
+  const { W, slots, left, right, top, bottom, lx, rx, hy, geo, rowGaps, colGaps } = g;
   const side = (role, s, t, pair) => [role, s === 'L' ? lx : rx, top + (bottom - top) * t, pair];
   const head = (role, fx, pair) => [role, W * fx, hy, pair];
   const foot = (role, fx, fy = 0.52, pair) => [role, W * fx, geo.footerArea.y + geo.footerArea.h * fy, pair];
@@ -126,7 +160,20 @@ function helpers(g) {
     }
     return side(role, f < 0.5 ? 'L' : 'R', 0.18 + ((i * 0.31) % 0.68), pair);
   };
-  return { side, head, foot, corner, gutter };
+  // Tepat di garis foto: separuh di bingkai, separuh di foto. Sisi bergilir atas/kanan/bawah/kiri.
+  const bridge = (role, i, fx, pair) => {
+    const s = slots[i % slots.length];
+    const edge = (i + Math.floor(i / 4)) % 4;
+    if (edge === 0) return [role, s.x + s.w * fx, s.y, pair, 'bridge'];
+    if (edge === 1) return [role, s.x + s.w, s.y + s.h * fx, pair, 'bridge'];
+    if (edge === 2) return [role, s.x + s.w * fx, s.y + s.h, pair, 'bridge'];
+    return [role, s.x, s.y + s.h * fx, pair, 'bridge'];
+  };
+  const slotSpot = (role, i, fx, fy, pair) => {
+    const s = slots[i % slots.length];
+    return [role, s.x + s.w * fx, s.y + s.h * fy, pair, 'slot'];
+  };
+  return { side, head, foot, corner, gutter, bridge, slotSpot };
 }
 
 // Urutan anchor = prioritas: minimal mengambil 4 pertama, balanced 8, maximal semuanya + pengisi.
@@ -149,7 +196,7 @@ const RECIPES = {
     side('A', 'R', 0.07), side('A', 'L', 0.33), side('A', 'R', 0.57), side('A', 'L', 0.85),
     foot('P', 0.18), foot('P', 0.82), head('A', 0.3), head('A', 0.7), side('A', 'R', 0.95)
   ],
-  'side-rail-paired': ({ side, foot, head }) => [
+  'side-rail-paired': ({ side, foot }) => [
     side('P', 'L', 0.2, 'a'), side('P', 'R', 0.2, 'a'), side('P', 'L', 0.75, 'b'), side('P', 'R', 0.75, 'b'),
     side('A', 'L', 0.47, 'c'), side('A', 'R', 0.47, 'c'), side('A', 'L', 0.98, 'd'), side('A', 'R', 0.98, 'd'),
     side('A', 'L', 0.02, 'e'), side('A', 'R', 0.02, 'e'), foot('P', 0.3, 0.55, 'f'), foot('P', 0.7, 0.55, 'f')
@@ -226,27 +273,77 @@ const RECIPES = {
   'minimal-stamp': ({ corner, foot, side }) => [
     corner('A', 'TR'), foot('P', 0.86), corner('A', 'BL'), side('A', 'L', 0.22),
     corner('A', 'TL'), side('A', 'R', 0.6), foot('A', 0.14), side('A', 'L', 0.72)
+  ],
+  'center-scatter': ({ slotSpot, bridge, corner, foot }) => [
+    slotSpot('P', 0, 0.3, 0.34), slotSpot('P', 1, 0.72, 0.64), slotSpot('P', 2, 0.34, 0.68), corner('A', 'TR'),
+    slotSpot('A', 0, 0.74, 0.7), slotSpot('A', 1, 0.28, 0.3), slotSpot('A', 2, 0.7, 0.3), foot('P', 0.16),
+    bridge('A', 1, 0.5), slotSpot('A', 3, 0.5, 0.5), bridge('A', 3, 0.4), corner('A', 'BL'), foot('A', 0.86)
+  ],
+  'photo-pop-hero': ({ slotSpot, bridge, corner, foot }) => [
+    slotSpot('H', 0, 0.74, 0.3), foot('P', 0.16), bridge('P', 2, 0.3), corner('A', 'TL'),
+    slotSpot('P', 1, 0.26, 0.7), slotSpot('A', 2, 0.72, 0.66), bridge('A', 1, 0.7), foot('A', 0.86),
+    slotSpot('A', 3, 0.5, 0.25), corner('A', 'BR'), bridge('A', 3, 0.6), corner('P', 'BL'), foot('A', 0.5, 0.2)
+  ],
+  'frame-breaker': ({ bridge, corner, gutter, foot }) => [
+    bridge('H', 0, 0.8), bridge('P', 1, 0.5), bridge('P', 2, 0.25), bridge('P', 3, 0.6),
+    gutter('A', 0, 0.2), corner('A', 'TL'), gutter('A', 1, 0.8), bridge('A', 5, 0.3),
+    bridge('A', 6, 0.75), corner('A', 'BR'), bridge('A', 7, 0.35), foot('P', 0.18), bridge('A', 4, 0.15)
+  ],
+  'diagonal-slam': ({ slotSpot, corner, bridge, foot }, space) => {
+    const n = space.slots.length;
+    return [
+      corner('H', 'TL'), slotSpot('P', Math.floor(n / 2), 0.5, 0.5), corner('P', 'BR'), slotSpot('P', 0, 0.3, 0.3),
+      slotSpot('P', n - 1, 0.72, 0.72), corner('A', 'TR'), corner('A', 'BL'), bridge('A', 1, 0.35),
+      slotSpot('A', 0, 0.62, 0.62), slotSpot('A', n - 1, 0.38, 0.4), bridge('A', 2, 0.65), foot('A', 0.84), foot('A', 0.16)
+    ];
+  },
+  'sticker-bomb-center': ({ slotSpot, bridge, gutter, corner }) => [
+    slotSpot('H', 0, 0.5, 0.72), slotSpot('P', 1, 0.28, 0.35), slotSpot('P', 2, 0.74, 0.68), slotSpot('P', 0, 0.25, 0.28),
+    slotSpot('P', 1, 0.74, 0.3), slotSpot('A', 2, 0.28, 0.35), gutter('A', 0, 0.5), slotSpot('A', 0, 0.76, 0.32),
+    slotSpot('A', 3, 0.5, 0.5), bridge('A', 2, 0.6), slotSpot('A', 1, 0.52, 0.72), corner('A', 'TL'), slotSpot('A', 2, 0.5, 0.25)
+  ],
+  'polaroid-bold-badge': ({ slotSpot, bridge, corner, foot, head }) => [
+    foot('H', 0.8, 0.3), corner('P', 'TL'), bridge('P', 2, 0.18), slotSpot('P', 0, 0.76, 0.28),
+    foot('A', 0.16), head('A', 0.82), slotSpot('A', 1, 0.24, 0.72), bridge('A', 1, 0.4),
+    corner('A', 'TR'), slotSpot('A', 2, 0.74, 0.5), foot('A', 0.34, 0.68), corner('A', 'BL'), head('A', 0.18)
   ]
 };
 
-function fillerAnchors({ side, head, foot, gutter }) {
+function fillerAnchors({ side, head, foot, gutter, bridge, slotSpot }, placement) {
   const out = [];
   [0.12, 0.88, 0.37, 0.63, 0.5, 0.25, 0.75].forEach((t, i) => {
     out.push(side('A', i % 2 ? 'R' : 'L', t), side('A', i % 2 ? 'L' : 'R', t));
   });
   [0.1, 0.9, 0.25, 0.75, 0.4, 0.6].forEach((fx) => out.push(foot('A', fx, 0.5), head('A', fx)));
   [0, 1, 2].forEach((i) => out.push(gutter('A', i, 0.25), gutter('A', i, 0.75), gutter('A', i, 0.5)));
-  return out;
+  if (placement === 'border') return out;
+  const inner = [];
+  SPOTS.forEach(([fx, fy], i) => inner.push(slotSpot('A', i, fx, fy), bridge('A', i, fx)));
+  const mixed = [];
+  for (let i = 0; i < Math.max(inner.length, out.length); i++) {
+    if (inner[i]) mixed.push(inner[i]);
+    if (out[i]) mixed.push(out[i]);
+  }
+  return mixed;
 }
 
 const inFace = (g, x, y) => g.slots.some(
   (s) => x > s.x + s.w * 0.2 && x < s.x + s.w * 0.8 && y > s.y + s.h * 0.2 && y < s.y + s.h * 0.8
 );
 
-// Geser titik keluar dari zona wajah (diperluas setengah ukuran stiker), lalu klem ke kanvas.
-function settle(g, px, py, half) {
-  let x = clamp(px, g.W * MIN_POS, g.W * MAX_POS);
-  let y = clamp(py, g.H * MIN_POS, g.H * MAX_POS);
+function bounds(g, placement) {
+  if (placement === 'center') {
+    return [g.W * CENTER_PAD, g.W * (1 - CENTER_PAD), g.H * CENTER_PAD, g.H * (1 - CENTER_PAD)];
+  }
+  return [g.W * EDGE_PAD, g.W * (1 - EDGE_PAD), g.H * MIN_POS_Y, g.H * (1 - EDGE_PAD)];
+}
+
+// Klem ke kanvas. Khusus mode border: geser keluar dari zona wajah.
+function settle(g, px, py, half, placement) {
+  const [minX, maxX, minY, maxY] = bounds(g, placement);
+  let x = clamp(px, minX, maxX);
+  let y = clamp(py, minY, maxY);
+  if (placement !== 'border') return { x, y };
   for (const s of g.slots) {
     const x0 = s.x + s.w * 0.2 - half;
     const x1 = s.x + s.w * 0.8 + half;
@@ -254,7 +351,7 @@ function settle(g, px, py, half) {
     const y1 = s.y + s.h * 0.8 + half;
     if (x <= x0 || x >= x1 || y <= y0 || y >= y1) continue;
     const moves = [[x0, y], [x1, y], [x, y0], [x, y1]]
-      .filter(([a, b]) => a >= g.W * MIN_POS && a <= g.W * MAX_POS && b >= g.H * MIN_POS && b <= g.H * MAX_POS)
+      .filter(([a, b]) => a >= minX && a <= maxX && b >= minY && b <= maxY)
       .sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y));
     if (moves.length) [x, y] = moves[0];
   }
@@ -263,18 +360,53 @@ function settle(g, px, py, half) {
 
 const hitsRect = (r, x, y, radius) => Math.hypot(x - clamp(x, r.x0, r.x1), y - clamp(y, r.y0, r.y1)) < radius;
 
+function fits(p, radius, circles, rects, tight) {
+  if (!p) return false;
+  if (circles.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < (c.r + radius) * tight)) return false;
+  return !rects.some((r) => hitsRect(r, p.x, p.y, radius));
+}
+
 // Coba posisi asli, lalu geser sedikit bila menabrak stiker/teks/caption.
-function findSpot(g, px, py, size, circles, rects, tight) {
+function findSpot(g, px, py, size, circles, rects, tight, placement) {
   const radius = size / 2;
   const offsets = [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]];
   for (const [dx, dy] of offsets) {
-    const p = settle(g, px + dx * size, py + dy * size, radius);
-    if (!p) continue;
-    if (circles.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < (c.r + radius) * tight)) continue;
-    if (rects.some((r) => hitsRect(r, p.x, p.y, radius))) continue;
-    return p;
+    const p = settle(g, px + dx * size, py + dy * size, radius, placement);
+    if (fits(p, radius, circles, rects, tight)) return p;
   }
   return null;
+}
+
+// Cari titik di dalam foto atau di garis foto, bergilir antar slot agar tidak menumpuk.
+function findInner(g, kind, start, size, circles, rects, tight, placement) {
+  const n = g.slots.length;
+  const h = helpers(g);
+  for (let t = 0; t < n * SPOTS.length; t++) {
+    const k = start + t;
+    const [fx, fy] = SPOTS[(k + Math.floor(t / n)) % SPOTS.length];
+    const a = kind === 'slot' ? h.slotSpot('A', k % n, fx, fy) : h.bridge('A', k, fx);
+    const p = settle(g, a[1], a[2], size / 2, placement);
+    if (fits(p, size / 2, circles, rects, tight)) return p;
+  }
+  return null;
+}
+
+// Cadangan agar stiker Hero tidak pernah hilang: sudut/samping dulu, lalu tanpa cek antar stiker.
+function rescueHero(g, size, circles, rects, placement) {
+  const h = helpers(g);
+  const spots = [
+    h.head('H', 0.14), h.head('H', 0.86), h.corner('H', 'TL'), h.corner('H', 'TR'),
+    h.side('H', 'L', 0.3), h.side('H', 'R', 0.3), h.corner('H', 'BL'), h.corner('H', 'BR'),
+    h.foot('H', 0.14), h.foot('H', 0.86)
+  ];
+  for (const list of [circles, []]) {
+    for (const [, x, y] of spots) {
+      const p = settle(g, x, y, size / 2, placement);
+      if (fits(p, size / 2, list, rects, 0.4)) return p;
+    }
+  }
+  const [minX, , minY] = bounds(g, placement);
+  return { x: minX, y: Math.max(minY, g.top) };
 }
 
 /* ---------- teks cap ---------- */
@@ -344,6 +476,9 @@ export function resolvePresetOverlays(preset, options = {}) {
   const layoutId = safeLayoutId(options?.layoutId ?? DEFAULT_LAYOUT);
   const density = safeDensity(options?.density, preset.density);
   const variant = safeVariant(options?.variant);
+  const stickerSize = safeSize(options?.stickerSize, safeSize(preset.stickerSize, 'medium'));
+  const placement = safePlacement(options?.placement, safePlacement(preset.placement, 'mixed'));
+  const mode = MODE[placement];
   const formation = FORMATION_IDS.includes(preset.formation) ? preset.formation : 'corners-classic';
   const frame = frameSpec || findFrame(preset.frameId) || {};
   const g = buildSpace(layoutId, aspectRatio, frame);
@@ -371,29 +506,45 @@ export function resolvePresetOverlays(preset, options = {}) {
   if (formation === 'minimal-stamp') target = { minimal: 3, balanced: 6, maximal: 10 }[density];
   target = primary.length ? Math.min(target, cap) : 0;
 
-  const boost = clamp(Number(preset.scaleBoost) || 1, 0.72, 1.3);
+  const boost = clamp(Number(preset.scaleBoost) || 1, 0.65, 1.6);
   const h = helpers(g);
   const own = RECIPES[formation](h, g);
-  const anchors = [...own, ...fillerAnchors(h)];
+  const anchors = [...own, ...fillerAnchors(h, placement)];
   const mirror = variant > 0 && variant % 2 === 0;
   const pairs = new Map();
   const next = { P: variant, A: variant };
   const stickers = [];
   const used = new Set();
+  const phase = rng();
+  const start = Math.floor(rng() * g.slots.length * SPOTS.length);
+  let slotCount = 0;
+  let bridgeCount = 0;
 
   // Putaran kedua melonggarkan jarak antar stiker agar jumlah target tercapai.
-  for (const [tight, shrink] of [[0.85, 1], [0.6, 0.85]]) {
+  for (const [tight, shrink] of mode.passes) {
     for (let i = 0; i < anchors.length && stickers.length < target; i++) {
       if (used.has(i)) continue;
-      const [role, ax, ay, pair] = anchors[i];
-      const scale = clamp(ROLE_SCALE[role] * boost * shrink * (0.95 + rng() * 0.1), 0.18, 0.58);
+      const [role, ax, ay, pair, kind] = anchors[i];
+      const scale = clamp(ROLE_SCALE[role] * SIZE_MULT[stickerSize] * boost * shrink * (0.94 + rng() * 0.14), 0.26, 1.85);
       const size = g.base * scale;
       const jitter = variant ? size * 0.14 : 0;
       const px = (mirror ? g.W - ax : ax) + (rng() - 0.5) * jitter;
       const py = ay + (rng() - 0.5) * jitter;
-      const spot = findSpot(g, px, py, size, circles, rects, tight);
+
+      // Kuota: alihkan anchor pinggir ke dalam foto / garis foto sesuai porsi mode.
+      let spot = null;
+      if (role !== 'H' && !kind) {
+        const due = stickers.length + phase;
+        const want = slotCount < Math.floor(due * mode.slot + 0.5) ? 'slot'
+          : bridgeCount < Math.floor(due * mode.bridge) ? 'bridge' : null;
+        if (want) spot = findInner(g, want, start + stickers.length, size, circles, rects, tight, placement);
+        if (spot && want === 'bridge') bridgeCount++;
+      }
+      if (!spot) spot = findSpot(g, px, py, size, circles, rects, tight, placement);
+      if (!spot && role === 'H') spot = rescueHero(g, size, circles, rects, placement);
       if (!spot) continue;
       used.add(i);
+      if (inFace(g, spot.x, spot.y)) slotCount++;
 
       const list = role === 'A' ? accent : primary;
       const key = role === 'A' ? 'A' : 'P';
@@ -408,14 +559,16 @@ export function resolvePresetOverlays(preset, options = {}) {
       const rightSide = x > 0.55;
       let flippedX = rightSide;
       if (variant && x >= 0.45 && x <= 0.55) flippedX = rng() < 0.5;
+      if (mode.contra && rng() < mode.contra * 0.6) flippedX = !flippedX;
       if (NO_FLIP.test(stickerId)) flippedX = false;
-      const lean = (rightSide ? 1 : -1) * (variant ? 2 + rng() * 16 : 4 + rng() * 8);
-      const rotation = variant && rng() < 0.3 ? -lean : lean;
+      const [lo, hi] = variant ? mode.varLean : mode.lean;
+      let rotation = (rightSide ? 1 : -1) * (lo + rng() * (hi - lo));
+      if ((variant && rng() < 0.3) || (mode.contra && rng() < mode.contra)) rotation = -rotation;
 
       circles.push({ x: spot.x, y: spot.y, r: size / 2 });
       stickers.push({
         id: `${idBase}-s${stickers.length}`, type: 'sticker', stickerId,
-        x: round(x), y: round(y), scale: round(scale), rotation: round(clamp(rotation, -18, 18)),
+        x: round(x), y: round(y), scale: round(scale), rotation: round(clamp(rotation, -mode.maxRot, mode.maxRot)),
         flippedX, opacity: 1, z: z0 + stickers.length, fromPreset: true, presetId: preset.id
       });
     }
@@ -450,6 +603,8 @@ export function buildTemplateStatePatch(preset, currentState = {}, options = {})
     frameSpec: findFrame(frameId),
     density: opts.density,
     variant: opts.variant || 0,
+    stickerSize: opts.stickerSize,
+    placement: opts.placement,
     includeText: opts.includeText !== false && manualTexts < 35,
     maxStickers: maxAllowed,
     baseZ: maxZ + 1
@@ -473,6 +628,8 @@ export function validatePreset(preset) {
   if (!findFrame(preset.frameId)) errors.push(`frameId tidak dikenal: ${preset.frameId}`);
   if (!FORMATION_IDS.includes(preset.formation)) errors.push(`formation tidak dikenal: ${preset.formation}`);
   if (preset.density !== undefined && !DENSITY_LEVELS.includes(preset.density)) errors.push(`density tidak valid: ${preset.density}`);
+  if (preset.stickerSize !== undefined && !SIZE_LEVELS.includes(preset.stickerSize)) errors.push(`stickerSize tidak valid: ${preset.stickerSize}`);
+  if (preset.placement !== undefined && !PLACEMENT_MODES.includes(preset.placement)) errors.push(`placement tidak valid: ${preset.placement}`);
   if (!validStickers(preset.primaryStickers).length) errors.push('primaryStickers tidak punya ID valid');
 
   for (const [key, min, max] of [['primaryStickers', 3, 6], ['accentStickers', 2, 5]]) {
@@ -485,7 +642,7 @@ export function validatePreset(preset) {
   if (preset.vibe && !VIBES.includes(preset.vibe)) warnings.push(`vibe tidak dikenal: ${preset.vibe}`);
   if (preset.frameColor && !isHex(preset.frameColor)) warnings.push('frameColor sebaiknya "" atau #hex');
   const boost = preset.scaleBoost;
-  if (boost !== undefined && !(Number(boost) >= 0.72 && Number(boost) <= 1.3)) warnings.push('scaleBoost akan diklem ke 0.72-1.3');
+  if (boost !== undefined && !(Number(boost) >= 0.65 && Number(boost) <= 1.6)) warnings.push('scaleBoost akan diklem ke 0.65-1.6');
   const stamp = preset.stampText;
   if (stamp) {
     if (!stamp.text) warnings.push('stampText tanpa text diabaikan');
@@ -497,12 +654,27 @@ export function validatePreset(preset) {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export function getMiniPreviewCacheKey(preset, layoutId = DEFAULT_LAYOUT, density = 'balanced', variant = 0) {
+export function getMiniPreviewCacheKey(preset, layoutIdOrOpts = DEFAULT_LAYOUT, density = 'balanced', variant = 0, stickerSize, placement) {
   const p = preset || {};
+  const o = layoutIdOrOpts && typeof layoutIdOrOpts === 'object'
+    ? layoutIdOrOpts
+    : { layoutId: layoutIdOrOpts, density, variant, stickerSize, placement };
   const content = hashString(JSON.stringify([
-    p.frameId, p.frameColor, p.formation, p.primaryStickers, p.accentStickers, p.stampText, p.scaleBoost, p.vibe
+    p.frameId, p.frameColor, p.formation, p.primaryStickers, p.accentStickers, p.stampText, p.scaleBoost, p.vibe,
+    p.density, p.stickerSize, p.placement
   ])).toString(36);
-  return `tpl:${p.id || ''}|${layoutId}|${density}|${variant}|${content}`;
+  return [
+    `tpl:${p.id || ''}`,
+    o.layoutId || DEFAULT_LAYOUT,
+    safeDensity(o.density, p.density),
+    safeVariant(o.variant),
+    safeSize(o.stickerSize, safeSize(p.stickerSize, 'medium')),
+    safePlacement(o.placement, safePlacement(p.placement, 'mixed')),
+    o.aspectRatio || '3:4',
+    o.includeText === false ? 'nt' : 't',
+    o.applyFilter ? 'f' : 'nf',
+    content
+  ].join('|');
 }
 
 /* ---------- preview mini (satu-satunya bagian yang menyentuh canvas) ---------- */
